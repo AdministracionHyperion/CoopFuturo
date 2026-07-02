@@ -1,0 +1,489 @@
+HYPERION ONE
+APPLIED INTELLIGENCE
+PULSO
+Motor de conversión conversacional
+Requerimientos, arquitectura técnica y plan de piloto
+Cliente:  Coopfuturo — Cooperativa de crédito educativo
+Objetivo:  Aumentar la conversión de la base (continuación y reactivación de asociados)
+Alcance inmediato:  Piloto funcional para presentación del día siguiente, 9:00 a. m.
+Preparado por:  Equipo HYPERION ONE (Andrés · Juan Pablo · Carlos · Sebas)
+Cómo leer este documento
+Es un documento de trabajo INTERNO. Reúne cuatro cosas en una: (1) qué vamos a construir y por qué, (2) la especificación técnica módulo por módulo, (3) cómo se vende (para producto y comercial), y (4) el plan de ejecución de esta noche con responsables y cronograma.
+Lo que el cliente ve mañana es el piloto y el pitch — no este documento. El anexo del RPA y las notas de “don't scale” son estrictamente internas.
+Contenido
+· Resumen ejecutivo
+› Parte 1  —  Contexto y objetivo
+› Parte 2  —  Arquitectura del producto (PULSO)
+› Parte 3  —  Especificación técnica por módulo
+› Parte 4  —  Estrategia y restricciones de WhatsApp
+› Parte 5  —  Servicios a ofrecer a Coopfuturo
+› Parte 6  —  Cómo venderlo (guion para producto y comercial)
+› Parte 7  —  Plan de trabajo de esta noche
+· Anexos  —  Glosario · contratos de datos · checklist de accesos · referencias
+Resumen ejecutivo
+El reto.
+Coopfuturo tiene una base de más de 30.000 personas y dos campañas urgentes: 11.000 asociados de continuación (tienen cupo preaprobado y hay que decirles “envíanos tu recibo de matrícula” para que un asesor les otorgue el crédito) y 20.000 de reactivación (fueron clientes y se fueron; hay que recuperarlos). El problema es que WhatsApp NO se puede “disparar” en masa: el portafolio actual mueve del orden de 2.000 mensajes al día, y saturar de mensajes fríos quema la calidad del número, tumba los límites y cuesta plata.
+La idea (por qué esto convierte más).
+No mandamos más WhatsApp: mandamos WhatsApp mejor. Usamos un call center de IA como filtro barato y masivo que llama a toda la base; solo cuando la persona dice “sí, me interesa” disparamos el WhatsApp. Un agente de IA hace la introducción y pide el recibo, y ahí entra un asesor humano —vía un CRM con usuario y clave— a cerrar. Así cada peso de WhatsApp se gasta en alguien que ya mostró interés: sube la conversión, baja el costo y se protege el número (más adelante se explica el detalle técnico y de límites).
+La tesis en una frase
+“Filtramos la base con IA por teléfono y solo tocamos WhatsApp con quien ya dijo que sí. Coopfuturo convierte más, gasta menos y no arriesga su número.”
+Qué mostramos mañana (el piloto).
+Una cadena funcional de punta a punta con teléfonos reales en la sala: llamada de IA → la persona dice que sí → en segundos le llega el WhatsApp → el agente de IA hace la intro y pide el recibo → el lead aparece “caliente” en el CRM y un asesor responde en vivo → el dashboard muestra el embudo actualizándose. Es un piloto, no el sistema masivo: ese es el siguiente paso.
+La oferta comercial.
+Producto modular (llamadas IA, agente de WhatsApp, CRM de asesores y dashboard) más la operación de WhatsApp con tres formas de escalar el canal: calentar el portafolio del propio cliente hasta ~25k/día en ~30 días; poner un portafolio nuestro y llevarlo a ~100k/día en ~45 días; o envío gestionado a 1.000 COP por mensaje para arranques urgentes. El RPA es una herramienta interna para demostrar y cerrar —un “do things that don't scale”— y no se ofrece como producto.
+PARTE 1
+Contexto y objetivo
+1.1  Qué es Coopfuturo
+Coopfuturo es una cooperativa de aportes y crédito nacida en Bucaramanga, especializada en crédito educativo (pregrado, posgrado, maestrías y doctorados) y con líneas complementarias de microcrédito, crédito de libre inversión y crédito para computador/hogar. Financia hasta el 100% del valor de la matrícula en instituciones avaladas, tiene más de 90.000 asociados a nivel nacional y opera con red de agencias. Para otorgar un crédito educativo, típicamente pide dos cosas: documento de identidad y la liquidación/recibo de matrícula de la institución.
+Por qué esto importa para el diseño
+El crédito educativo se renueva por ciclos (semestre a semestre). Eso significa que la base de “continuación” es gente de ALTA intención y ciclo corto: ya son asociados, ya tienen historia, solo hay que activarlos a tiempo. El “recibo de matrícula” es el disparador natural de la conversación y del cierre.
+1.2  El objetivo
+Aumentar la conversión: convertir una base grande y pasiva en desembolsos efectivos, sin depender de saturar WhatsApp. En términos operativos, mover a la mayor cantidad posible de asociados desde “cupo preaprobado” hasta “crédito desembolsado”, con el menor costo por desembolso.
+1.3  Los dos flujos de la campaña
+Flujo A — Continuación (≈ 11.000)
+Quiénes: Asociados con cupo preaprobado a quienes hay que decirles: “ya tienes un cupo, mándanos tu recibo/liquidación de matrícula”.
+Qué se busca: Confirmar interés → recibir el recibo → pasar a un asesor humano que otorga el crédito.
+Perfil: Alta intención, ciclo corto, mensaje directo y transaccional. Es la campaña de conversión más rápida.
+Flujo B — Reactivación (≈ 20.000)
+Quiénes: Personas que en algún momento fueron clientes y se fueron (terminaron, desertaron, o se enfriaron).
+Qué se busca: Recuperarlas con oferta preaprobada + mensajes de “psicología”/motivación (retomar los estudios, cerrar la carrera, la meta pendiente).
+Perfil: Menor intención, ciclo más largo, requiere nurturing (varios toques) y un guion empático, no solo transaccional.
+1.4  La restricción central que define la arquitectura
+No se pueden enviar 31.000 mensajes de WhatsApp de golpe. El portafolio actual de Coopfuturo mueve del orden de 2.000 mensajes/día, y —como se detalla en la Parte 4— los límites de WhatsApp hoy se calculan por portafolio de negocio y dependen de la calidad. Enviar masivo en frío tumba la calidad, congela los límites y encarece todo. Por eso el diseño invierte el orden: primero filtramos con llamadas (barato y sin límite de WhatsApp) y reservamos el WhatsApp para quien ya mostró interés.
+1.5  Cómo mediremos el éxito (KPIs)
+Etapa del embudo
+Métrica
+Por qué importa
+Llamadas
+Contactabilidad (% que contesta)
+Techo del filtro
+Llamadas
+% de intención positiva (“sí”)
+Calidad del guion / segmento
+WhatsApp
+Tasa de respuesta
+Valida que el canal + timing funcionan
+WhatsApp
+% que envía el recibo
+Señal fuerte de cierre (Flujo A)
+Asesores
+Leads calientes entregados / tiempo 1ª respuesta
+Cuello de botella humano
+Resultado
+Desembolsos
+El número que le importa a Coopfuturo
+Económico
+Costo por lead caliente y por desembolso
+ROI de la operación
+Económico
+Costo por mensaje efectivo (COP)
+Compara opciones de WhatsApp
+PARTE 2
+Arquitectura del producto (PULSO)
+2.1  Principio de diseño: filtrar antes de escribir
+PULSO tiene tres capas con costos y roles muy distintos, y ese es todo el truco:
+1) Barato y masivo — La LLAMADA de IA es el filtro. Es barata, escalable y no consume nada de la capacidad de WhatsApp. Toca a toda la base y separa a los interesados.
+2) Escaso y valioso — El WHATSAPP es el recurso escaso. Se reserva para quien ya dijo que sí. Menos mensajes, pero a gente caliente → más conversión por mensaje y mejor calidad del número.
+3) Humano y decisivo — El ASESOR humano es el cierre. Entra solo cuando el lead está caliente (respondió, confirmó, mandó el recibo). Su tiempo no se malgasta en frío.
+2.2  Flujo de punta a punta
+El recorrido completo, paso a paso:
+Segmentación. En el CRM se segmenta la base en Flujo A y Flujo B y se cargan las variables de cada persona (nombre, cupo, universidad).
+Llamadas IA. Campaña de llamadas salientes de IA (batch calling) con el agente de voz “Valerie”. Guion distinto para A (renovación) y B (reactivación).
+Filtro de intención. Si el asociado dice “sí, me interesa / mándenme info”, se marca intención positiva.
+Webhook. Se dispara un webhook. Dos variantes (Parte 3.1): una herramienta a mitad de llamada (tiempo casi real) o un webhook al colgar (post-call).
+Orquestación. El orquestador recibe el evento, valida que quede cupo de WhatsApp del día, revisa opt-in y horario, y encola el envío.
+1er WhatsApp. Se envía el primer mensaje de WhatsApp (plantilla aprobada) y se abre la conversación.
+Ventana 24h. Cuando la persona responde, se abre la ventana de servicio de 24h (mensajes en texto libre gratis).
+Agente IA. El agente de IA de WhatsApp hace la introducción, confirma interés y pide el recibo/liquidación de matrícula (A) o reencanta y agenda (B).
+Handoff. Cuando el lead está caliente, el sistema lo asigna a un asesor y le abre el CRM (login usuario/clave) con la conversación viva.
+Cierre. El asesor cierra (otorga el crédito / agenda) desde el CRM; el resultado alimenta el dashboard.
+Diagrama del flujo
+La cadena completa, con responsables por color (azul acero = datos/CRM/dashboard, dorado = llamadas, cinabrio = WhatsApp/webhooks):
+2.3  Mapa de componentes
+Capa
+Componente
+Responsable
+Datos
+Base segmentada + modelo de datos (leads, eventos, mensajes)
+Carlos & Sebas
+Voz
+Call center IA saliente — agente “Valerie” (ElevenLabs)
+Juan Pablo
+Integración
+Orquestador + webhooks + colas + validación de capacidad
+Andrés
+Mensajería
+Envío de WhatsApp (oficial / RPA en piloto) + agente IA de intro
+Andrés
+Cierre
+CRM de asesores (bandeja, handoff, login)
+Carlos & Sebas
+Analítica
+Dashboard de embudo y ROI
+Carlos & Sebas
+Cliente
+Integración con el core de Coopfuturo (roadmap)
+—
+PARTE 3
+Especificación técnica por módulo
+3.1  Módulo de llamadas IA
+Responsable: Juan Pablo.
+Motor y telefonía
+Motor de voz: ElevenLabs Conversational AI, agente “Valerie” (ya afinado en versiones previas). Alternativa/fallback: Vapi o Retell.
+Telefonía: Twilio (integración nativa) o SIP trunk (Twilio, Telnyx, Plivo). Recomendado un número local de Colombia como caller ID reconocible. Ojo: Twilio hace ~1 llamada/seg por número, así que para volumen hay que paralelizar con varios números.
+Batch calling: Se sube la lista en CSV/XLS con la columna obligatoria phone_number más variables dinámicas (first_name, flujo, cupo, universidad). El batch usa el mínimo entre 50% de la concurrencia del workspace y 70% de la del agente, para dejar capacidad a llamadas entrantes.
+Detección de intención → dos mecanismos de webhook
+(a) Herramienta a mitad de llamada (server tool): El agente, al detectar “sí/me interesa”, invoca una herramienta (HTTP POST) que dispara el flujo de WhatsApp casi en tiempo real. Es la versión “wow”, pero exige exponer y configurar la tool en el agente.
+(b) Webhook post-llamada (post_call_transcription): Al terminar la llamada, ElevenLabs envía el evento post_call_transcription con el transcript y el analysis (incluye call_successful y campos de “data collection” que podemos definir, p. ej. un booleano quiere_continuar). Leemos ese campo y disparamos WhatsApp. Latencia de segundos, mucho más robusto.
+Recomendación para el piloto
+Usar (b), el webhook post-llamada con un campo quiere_continuar, por robustez. Dejar (a) como upgrade para la versión en tiempo real. En ambos casos, PASAR el lead_id como variable dinámica para que el webhook no llegue “huérfano”, y VERIFICAR la firma HMAC del webhook antes de confiar en el payload. Ante respuestas 429, respetar el Retry-After.
+Guiones (prompt de Valerie)
+Flujo A — Renovación directa: saluda por nombre, recuerda que tiene cupo preaprobado, explica que solo necesita enviar el recibo de matrícula y que un asesor lo acompaña. Cierre: “¿te mando la info por WhatsApp?”.
+Flujo B — Empático/motivacional: reconecta (“notamos que dejaste tu proceso”), apela a la meta pendiente, ofrece el cupo, baja fricción. Cierre suave hacia WhatsApp o agendamiento.
+Guardrails: No prometer aprobación garantizada; no dar asesoría financiera fuera de alcance; ante quejas o dudas legales, escalar a humano.
+Cumplimiento (llamadas)
+Respetar horarios (no llamar fuera de franja permitida) y lista de exclusión / “no me llame más” (DNC).
+Registrar consentimiento con timestamp. La base debe contar con autorización de tratamiento (Ley 1581 de 2012 / Habeas Data) y canal de contacto habilitado.
+Endpoints ElevenLabs relevantes
+POST /v1/convai/twilio/outbound-call — llamada saliente vía Twilio.
+Batch Calling API — campañas masivas; Post-call webhooks — resultado + transcript; Conversations API — historial.
+3.2  Módulo de disparo y conexión de WhatsApp
+Responsable: Andrés.  Este módulo tiene dos opciones, tal como se plantearon.
+Opción A — WhatsApp Business Platform (Cloud API) vía BSP  ·  el producto real, escalable
+Al llegar el webhook de la llamada, se envía una plantilla aprobada (el mensaje de apertura del Flujo A/B), que abre la conversación.
+Categorización de la plantilla (utility vs. marketing): impacta directo el costo (Parte 4). El “ya tienes cupo, envía tu recibo” para un asociado activo puede calificar como utility (es transaccional sobre su crédito); un mensaje frío/promocional cae en marketing. Meta reclasifica a marketing lo ambiguo, así que hay que redactar con cuidado.
+Cuando el usuario responde, entramos a la ventana de servicio de 24h y el agente de IA responde en texto libre (gratis).
+Throughput: 80 mensajes/seg estándar; el tier ilimitado llega hasta 1.000 MPS.
+Sobre el “portafolio de WhatsApp de ElevenLabs”
+ElevenLabs NO es un BSP de WhatsApp: su integración de WhatsApp es limitada y no sirve para envío masivo ni para conectar el CRM. Por eso el WhatsApp lo maneja nuestro propio stack (Cloud API vía BSP). Dejamos la opción de ElevenLabs mencionada, pero marcada como limitada — coincide con lo que veníamos notando (“no funciona muy bien”).
+Opción B — RPA en servidor web  ·  INTERNO, solo para el piloto/cierre (no se vende)
+Qué es: Un servidor con una sesión de WhatsApp Web automatizada. Librerías candidatas: whatsapp-web.js (Puppeteer, es literalmente “RPA sobre WhatsApp Web”) o Evolution API (middleware sobre Baileys, expone REST + webhooks, corre en Docker y maneja múltiples instancias — es lo más rápido para cablear el flujo completo esta noche). Alternativas: Baileys directo, WPPConnect, Venom.
+Cómo dispara: El webhook de la llamada llega al endpoint del servidor RPA, que envía el WhatsApp desde un número de calentamiento/desechable para el demo.
+Cómo recibe: Las respuestas entran por el webhook del propio Evolution/whatsapp-web.js → se enrutan al agente IA (Claude) para la introducción → y la conversación se expone al CRM.
+Riesgo del RPA — por esto NO es el producto
+Las librerías no oficiales emulan WhatsApp Web. Meta las detecta por “fingerprint” de protocolo y banea el número (ventana típica 2–8 semanas), sin importar qué tan poco volumen se envíe. Es el clásico “do things that don't scale” de Paul Graham: sirve para demostrar y cerrar el cliente mañana; en producción se migra a la API oficial + warming. Al cliente NO se le ofrece como canal.
+Cómo “abrirles el CRM” a los asesores
+El mismo servicio que manda/recibe WhatsApp expone una API de mensajes por lead. El CRM (3.4) consume esa API. Los asesores escriben desde el CRM y el backend reenvía por el canal (RPA en piloto, Cloud API en producción). Login usuario/contraseña. Tiempo real con WebSocket.
+Orquestación y webhooks (transversal)
+Orquestador: n8n self-hosted (nodos Webhook + HTTP Request + lógica) o un microservicio propio en NestJS. Recibe el webhook de la llamada, valida capacidad diaria de WhatsApp (contador de envíos vs. tier del día), chequea opt-in y horario, encola y dispara el envío, y registra el evento.
+Túnel: Cloudflare Tunnel o ngrok para exponer los webhooks públicamente durante el desarrollo.
+Colas y ritmo: Cola con BullMQ + Redis; pacing para no exceder el tier ni el throughput del día; idempotencia por lead_id + evento; reintentos con backoff.
+Seguridad: HMAC en webhooks entrantes; secretos en variables de entorno; TLS; nunca exponer tokens.
+Stack e infraestructura concreta del módulo
+Función
+Herramienta
+Runtime / API
+Node 20+ · NestJS · Express (endpoints de webhook)
+Canal WhatsApp (piloto)
+Evolution API (Docker) o whatsapp-web.js · Baileys / WPPConnect / Venom
+Canal WhatsApp (producción)
+WhatsApp Cloud API vía BSP
+Colas / ritmo
+BullMQ + Redis
+Datos
+Prisma + Postgres / Supabase
+Agente de intro
+Claude API (+ Whisper si llega nota de voz)
+Utilidades
+axios (HTTP) · crypto (HMAC) · Playwright (RPA genérico) · Docker Compose
+Túnel dev
+Cloudflare Tunnel / ngrok
+3.3  Agente IA de WhatsApp (“Valerie”) — introducción y captura
+Responsable: Andrés (guion) con apoyo de Carlos & Sebas (integración).
+Rol: Tras la apertura, hace la introducción, confirma interés, explica el beneficio y pide el recibo/liquidación de matrícula (A) o reencanta y agenda (B).
+Motor: Claude API para razonamiento y tono. No necesita STT (es texto); si el asociado manda nota de voz, se transcribe con Whisper.
+Captura del documento: El asociado envía foto/PDF del recibo → se guarda y se adjunta al lead en el CRM. OCR opcional para prellenar campos.
+Criterio de handoff: Respondió + confirmó interés + adjuntó recibo (o pidió hablar con un asesor) → el lead pasa a “caliente”, se notifica al CRM y se asigna un asesor.
+Cumplimiento (enero 2026)
+WhatsApp prohíbe los bots “de propósito general”, pero permite agentes de negocio (ventas/soporte). Valerie es de negocio (acotada al crédito de Coopfuturo) → cumple. Incluir siempre opción de baja (“STOP”).
+3.4  CRM de asesores
+Responsables: Carlos & Sebas.
+Bandeja unificada donde el asesor humano toma el lead caliente y cierra por WhatsApp, con login usuario/clave.
+Funcionalidades del MVP (piloto)
+Login (usuario/contraseña) + roles (asesor / admin).
+Lista de leads asignados con estado (nuevo · contactado por IA · respondió · caliente · en gestión · ganado · perdido) y filtro por flujo A/B.
+Conversación en tiempo real (WebSocket): historial + envío/recepción de WhatsApp a través del backend de canal (3.2).
+Ficha del lead: nombre, teléfono, flujo, cupo preaprobado, universidad, adjuntos (recibo), notas.
+Botón “tomar lead” (asignación) y “marcar resultado” (ganado/perdido + motivo).
+Registro de todo (auditoría) para alimentar el dashboard.
+Stack
+Next.js/React (frontend) · NestJS/Supabase (backend, auth y realtime) · Postgres · WebSocket (Socket.IO o Supabase Realtime). Se conecta al backend de canal de WhatsApp.
+Roadmap: Integración con Coopfuturo: en producción, sincronizar estado con su core (p. ej. SIESA u otro) vía API/export; en piloto, base propia + export CSV.
+3.5  Dashboard
+Responsables: Carlos & Sebas.
+Doble propósito: mostrarle a Coopfuturo el embudo y el ROI en vivo, y darle a HYPERION el tablero para operar la campaña.
+Módulos
+Embudo de conversión: base → llamadas → contactadas → interesadas (webhook) → WhatsApp enviados → respondieron → recibo recibido → entregadas a asesor → desembolsos. Separado por Flujo A/B.
+Llamadas: intentos, contactabilidad, duración media, % de intención positiva, costo por llamada.
+WhatsApp: enviados, entregados, leídos, respondidos, capacidad/tier usado del día, costo por mensaje y categoría, calidad (Green/Yellow/Red).
+Asesores: leads tomados, tiempo de primera respuesta, tasa de cierre, desembolsos.
+Económico: costo por lead caliente, costo por desembolso, comparativo entre opciones de WhatsApp.
+Monitor operativo: capacidad de WhatsApp restante hoy, cola de envíos, estado de la sesión/portafolio, alertas de calidad.
+Stack
+Next.js/React + Recharts o Chart.js; datos desde Postgres/Supabase; refresco en vivo.
+3.6  Datos, seguridad y cumplimiento (transversal)
+Ley 1581 de 2012 (Habeas Data): tratar solo datos con autorización, canal de baja y finalidad informada. Coopfuturo es responsable; HYPERION, encargado (conviene contrato de tratamiento de datos).
+Opt-in / opt-out: registrar consentimiento; “STOP” y “no llamar”; suprimir de futuras campañas.
+Seguridad: secretos en variables de entorno / secret manager; HMAC en webhooks; TLS en tránsito; acceso por roles; retención mínima de datos.
+Trazabilidad: cada acción (llamada, envío, respuesta, handoff, cierre) queda con timestamp y lead_id.
+PARTE 4
+Estrategia y restricciones de WhatsApp
+Esta parte es la base técnica del pitch comercial. Entenderla bien es lo que nos diferencia de cualquiera que “manda WhatsApps”.
+4.1  Cómo funciona WhatsApp hoy (reglas 2025–2026)
+Límites por portafolio: desde el 7 de octubre de 2025, los límites se calculan por Meta Business Portfolio, NO por número. Todos los números del portafolio comparten el límite más alto, y un número nuevo hereda ese límite. Consecuencia clave: agregar números NO multiplica la capacidad.
+Tiers: conversaciones únicas iniciadas por la empresa cada 24h: 250 (sin verificar) → 1.000/2.000 (verificado) → 10.000 → 100.000 → ilimitado.
+Cómo se sube de tier: verificación de negocio + calidad Green/High + usar ≥50% del límite durante 7 días. Meta revisa cada 6 horas. No se paga por subir: es algorítmico.
+Calidad: desde oct-2025 la calidad ya no baja el tier, pero sí frena la subida. Bloqueos, reportes y baja interacción tumban la calidad.
+Ventana de servicio (24h): si el usuario escribe primero (o responde), puedes contestarle en texto libre GRATIS durante 24h; las plantillas de utility también son gratis en esa ventana; marketing/auth se cobran igual.
+Frequency capping: un usuario recibe ~2 mensajes de marketing al día entre TODAS las marcas → otra razón para no depender del marketing masivo.
+4.2  Precios en Colombia (tarifas oficiales Meta, ref. 2026)
+Tipo de mensaje
+Costo aprox. (Colombia)
+Notas
+Marketing (por mensaje entregado)
+≈ US$0,0125  (~51 COP)
+El más caro y variable
+Utility
+≈ 0,8 COP / prácticamente gratis en ventana
+80–90% más barato que marketing
+Servicio (el usuario inicia)
+Gratis dentro de 24h
+Texto libre + utility sin costo
+Margen del BSP
++ ~50% o tarifa fija
+Según proveedor
+Referencia: desde el 1 de julio de 2025 Meta cobra por mensaje de plantilla entregado (ya no por sesión de 24h). El precio depende del país del destinatario y de la categoría.
+4.3  Por qué el modelo PULSO gana en WhatsApp
+La llamada genera engagement → cuando el usuario RESPONDE entramos en ventana de 24h → buena parte de la conversación es GRATIS y de alta calidad (baja tasa de bloqueo) → mantiene Green → sube tiers más rápido.
+Se envían menos mensajes, pero a gente interesada → mejor conversión por mensaje y por peso.
+Cuando aplique, categorizar la apertura como utility → 80–90% más barato que marketing.
+4.4  Las opciones para escalar el canal (lo comercial)
+Opción
+Capacidad
+Tiempo
+Costo por msj
+Riesgo
+Cuándo usarla
+1. Calentar el portafolio del cliente
+hasta ~25k/día
+~30 días
+tarifa Meta directa (~51 COP mkt / ~0 en ventana)
+Bajo
+Recomendada. Su número, su marca, mejor costo.
+2. Portafolio provisto por HYPERION
+hasta ~100k/día
+~45 días
+tarifa Meta directa
+Bajo
+Cuando se necesita un techo alto de volumen.
+3. Envío gestionado por HYPERION
+inmediata
+0 días
+1.000 COP (~20x Meta)
+Bajo
+Solo arranques urgentes / puntuales.
+(interno) RPA
+baja
+0 días
+~0
+ALTO (ban)
+NO se vende. Solo demo/cierre.
+4.5  Recomendación
+Arrancar calentando el portafolio del propio cliente (Opción 1) apalancado en el modelo PULSO para maximizar la ventana de servicio; usar el RPA únicamente para el piloto de mañana. La Opción 3 (envío gestionado a 1.000 COP) funciona como ancla comercial: hace ver muy baratas a las opciones 1 y 2.
+PARTE 5
+Servicios a ofrecer a Coopfuturo
+Se presenta como un catálogo modular, coherente con el patrón land-and-expand de HYPERION: entrar con un diagnóstico/piloto pagado y expandir por módulos.
+5.1  Catálogo modular
+Servicio
+Qué incluye
+Modelo de cobro sugerido
+Diagnóstico + diseño de campaña
+Segmentación, guiones, plantillas, setup del piloto
+Fee inicial (una vez)
+M1 · Call center IA (Valerie)
+Llamadas salientes A/B, batch, webhooks
+Por campaña / por minuto / por lead contactado
+M2 · Agente IA de WhatsApp
+Intro, captura de recibo, handoff
+Por conversación / mensual
+M3 · CRM de asesores
+Bandeja, conversación en vivo, handoff
+Mensual por asiento
+M4 · Dashboard de conversión y ROI
+Embudo, métricas, económico
+Incluido / mensual
+M5 · Operación e infra WhatsApp
+Warming + envío + monitoreo de calidad
+Setup + mensual + consumo Meta
+Complementos
+Entrenamiento ejecutivo IA, diseño de plantillas, integración con su core
+A cotizar
+5.2  Estructura de precios
+Coherente con el modelo de HYPERION: fee de diagnóstico + implementación (setup) + operación recurrente (mensual) + consumo (minutos de llamada + mensajes Meta). Comercial define las cifras; aquí solo se fija la estructura.
+Fee de diagnóstico/piloto: alinea incentivos y baja la barrera de entrada.
+Implementación + mensual: por módulos activados; escala con la operación.
+Consumo: minutos de llamada (Twilio/ElevenLabs) + mensajes de WhatsApp (Meta), idealmente a costo + margen transparente.
+Modelo de éxito (opcional): opción de un fee por desembolso / por éxito para capturar upside y demostrar confianza en los resultados.
+PARTE 6
+Cómo venderlo (guion para producto y comercial)
+6.1  El pitch en una frase
+Frase ancla
+“No les vendemos mandar más WhatsApps. Les vendemos más desembolsos por peso invertido: filtramos su base con IA por teléfono y solo tocamos WhatsApp con quien ya dijo que sí. Convierten más, gastan menos y protegen su número.”
+6.2  El dolor del cliente
+Base grande y pasiva (30k+), con dos frentes urgentes: 11k de continuación y 20k de reactivación.
+Capacidad de WhatsApp escasa (~2k/día). Blasting en frío quema calidad, tumba límites y cuesta plata.
+Conversión baja frente al potencial de la base.
+6.3  La narrativa de valor
+Llamada barata y masiva → filtro de intención → WhatsApp reservado a interesados → agente de IA hace la intro → asesor humano cierra. Cada peso de WhatsApp va a alguien caliente, y la calidad del número se mantiene alta.
+6.4  Posicionamiento de las opciones de WhatsApp (para el pitch)
+“Podemos calentar SU número hasta ~25k/día en un mes” — bajo costo, su propia marca. Es la recomendación.
+“O ponemos NOSOTROS un número y lo llevamos a ~100k/día en ~45 días” — más techo, arranque más grande.
+“Y si necesitan mandar YA, lo hacemos gestionado (con un costo por mensaje mayor)” — úsese como ancla: hace ver baratas las dos anteriores.
+Regla de oro comercial
+Nunca mencionar el RPA al cliente como canal o producto. Es interno. El cliente compra la API oficial + warming; el RPA solo nos sirve para que el piloto de mañana se vea funcionando.
+6.5  Guion del demo de mañana (orden exacto)
+Contexto (30 s): el problema de conversión + el límite de WhatsApp.
+Llamada de IA en vivo a un teléfono en la sala (Valerie, Flujo A). La persona dice “sí”.
+En segundos llega el WhatsApp a ese teléfono. Valerie hace la intro y pide el recibo.
+La persona responde / manda una “foto” del recibo.
+Se muestra el CRM: el lead aparece “caliente”; un asesor lo toma y responde en vivo.
+Se muestra el dashboard: el embudo se actualizó (1 llamada → 1 interesado → 1 WhatsApp → 1 respuesta → 1 lead a asesor).
+Cierre comercial: opciones de escalamiento de WhatsApp + próximos pasos.
+6.6  Manejo de objeciones
+Objeción
+Respuesta
+“¿Y si nos banean el número?”
+El producto real usa API oficial + warming; controlamos el ritmo; y la llamada previa mantiene alta la calidad (baja tasa de bloqueo).
+“¿Es legal / Habeas Data?”
+Sí: con autorización de tratamiento, opt-out y contrato de encargo. Operamos dentro de la Ley 1581 de 2012.
+“¿No es muy caro WhatsApp?”
+Por eso filtramos con llamada y usamos la ventana de servicio (gran parte gratis) + plantillas utility.
+“¿La IA no suena robótica?”
+Demo en vivo; Valerie está afinada; y siempre cae en un humano para cerrar.
+“¿Cuándo veo resultados?”
+Piloto medible en pocos días; warming de 30–45 días para capacidad plena.
+6.7  Cierre / próximos pasos
+Aprobar un piloto pagado (diagnóstico + campaña controlada) → elegir la opción de WhatsApp → definir cronograma de implementación y warming.
+PARTE 7
+Plan de trabajo de esta noche
+7.1  Alcance del piloto (qué SÍ y qué NO para las 9:00 a. m.)
+SÍ — demostrable mañana
+Cadena funcional con 1–3 teléfonos reales: llamada → webhook → WhatsApp → intro de IA → handoff al CRM.
+Dashboard con los datos del demo. Guiones de Flujo A y B. Tabla de opciones de WhatsApp para el cierre.
+NO — es roadmap, no piloto
+Envío masivo real, integración con el core de Coopfuturo, warming completo, OCR de recibos en producción, multi-asesor a escala.
+Canal de WhatsApp del piloto
+RPA (whatsapp-web.js o Evolution API) sobre un número de calentamiento/desechable. Es interno y temporal; en producción se migra a Cloud API. Tener DOS números listos por si uno se cae.
+7.2  Equipo y responsabilidades
+Persona
+Frente
+Tareas de la noche
+Juan Pablo
+Llamadas IA (voz)
+Afinar Valerie (A y B) · conectar telefonía (Twilio/SIP) · variables dinámicas · configurar post-call webhook con campo quiere_continuar · probar batch con 3–5 números · verificar HMAC · entregar el formato del payload a Andrés.
+Carlos & Sebas
+Dashboard + CRM
+Modelo de datos (leads, eventos, mensajes, asesores) en Supabase · auth usuario/clave · bandeja de conversación en vivo (WebSocket) consumiendo el backend de canal de Andrés · ficha de lead + adjuntos · embudo y métricas en el dashboard · sembrar datos del demo.
+Andrés
+WhatsApp + conexiones
+Levantar el backend de canal (Evolution API en Docker o whatsapp-web.js) con número de calentamiento · endpoint que recibe el webhook de la llamada y dispara el WhatsApp · recepción de respuestas → agente IA (Claude) para la intro · exponer API de mensajes por lead al CRM · orquestación (n8n/servicio) con validación de capacidad + colas · túnel público · plantillas/mensajes de apertura A/B.
+7.3  Contratos de integración (defínanse YA, en el kickoff)
+Acordar estos “contratos” al inicio es lo que permite que los tres frentes avancen en paralelo sin bloquearse. Son placeholders; ajústense en los primeros 15 minutos.
+Contrato
+Forma (schema)
+Llamada → orquestador (webhook)
+{ lead_id, phone, first_name, flujo, quiere_continuar:bool, conversation_id, ts }
+Orquestador → canal (enviar)
+POST /send  { lead_id, phone, template_or_text, params }
+Canal → CRM (mensajes)
+evento { lead_id, direction: in|out, text, media_url?, ts }
+Estados de lead (compartidos)
+nuevo | llamado | interesado | whatsapp_enviado | respondio | caliente | en_gestion | ganado | perdido
+7.4  Cronograma hora a hora
+Hora
+Bloque
+Qué pasa
+23:00–23:30
+Kickoff (todos)
+Repasar este doc · congelar alcance · repartir credenciales · acordar los contratos de 7.3.
+23:30–01:00
+Fase 1 · en paralelo
+JP: Valerie A + telefonía + 1ª llamada de prueba. · A: canal WhatsApp arriba (QR) + /send manual. · C&S: modelo de datos + login + bandeja vacía renderizando.
+01:00–02:30
+Fase 2 · integración por tramos
+JP: post-call webhook disparando al endpoint de A (con lead_id). · A: webhook → envía WhatsApp + intro de IA + API de mensajes. · C&S: bandeja consume la API (en vivo por WebSocket) + “tomar lead”.
+02:30–03:30
+Fase 3 · cerrar la cadena
+C&S: dashboard poblado por eventos. · A+JP: 1ª corrida end-to-end con 1 teléfono.
+03:30–04:30
+Pruebas end-to-end
+3+ corridas · Flujo B · manejo de errores · “totalmente probado” · congelar.
+04:30–06:00
+Descanso por turnos / buffer
+Colchón para bugs. Nadie toca lo que ya quedó estable.
+06:00–07:30
+Ensayo del demo
+2 pasadas completas · preparar teléfonos · plan B · datos limpios · grabar una corrida buena de respaldo.
+07:30–08:30
+Repaso final + traslado
+Backup de la grabación (por si la red falla en vivo) · llegar al sitio.
+Lo no negociable del cronograma
+Cadena estable a las 03:30 y ENSAYADA antes de las 07:30. Si algo se atrasa, se recorta alcance (menos módulos, no menos pruebas).
+7.5  Criterios de “listo” (Definition of Done)
+Llamadas: Una llamada de prueba a un número real entra y Valerie sostiene el guion A.
+Webhook: Al colgar diciendo “sí”, llega el webhook con lead_id y quiere_continuar=true.
+WhatsApp: Ese webhook dispara automáticamente un WhatsApp al teléfono, y la respuesta del usuario recibe la intro de IA.
+CRM: El lead aparece “caliente”, un asesor lo toma y su mensaje llega al teléfono en vivo.
+Dashboard: El embudo refleja la corrida (1/1/1/1/1).
+7.6  Riesgos y plan B
+Riesgo
+Plan B
+WhatsApp Web se desconecta / banea
+2 números listos + video de una corrida buena como respaldo.
+La red del sitio falla
+Hotspot propio + la grabación de respaldo.
+La llamada en vivo cae a buzón
+Llamar a un teléfono de la sala controlado por el equipo, o disparar el webhook manualmente para mostrar el resto de la cadena.
+ElevenLabs WhatsApp no sirve
+Ya previsto: usamos canal propio (RPA en piloto).
+429 / límites
+Pacing y reintentos con backoff.
+Regla de oro técnica
+Cada frente debe poder demostrarse SOLO, aunque la integración total falle: una llamada de IA, un envío de WhatsApp, el CRM con un chat, el dashboard con datos. Si la cadena completa no corre en vivo, mostramos las piezas + la grabación.
+7.7  Checklist de accesos para el kickoff
+ElevenLabs: API key + agente Valerie + phone number id.
+Twilio: SID / Auth Token (o SIP) + número saliente (idealmente local CO).
+WhatsApp de calentamiento: SIM/teléfono para el RPA + acceso físico para escanear el QR (x2 números).
+Servidor / VPS con Docker (para Evolution API o whatsapp-web.js) + Cloudflare Tunnel / ngrok.
+Supabase: proyecto + claves.
+Claude API key (agente de intro).
+Repositorio(s) + accesos para los tres frentes.
+2–3 teléfonos para el demo (con WhatsApp instalado y datos).
+Anexos
+A · Glosario
+Portafolio (Meta Business Portfolio):  El “negocio” en Meta bajo el que viven los números de WhatsApp. Desde oct-2025 los límites se comparten a nivel de portafolio.
+Tier:  Nivel de conversaciones únicas iniciadas por la empresa cada 24h (250 → 2k → 10k → 100k → ilimitado).
+Ventana de servicio (24h):  Tras un mensaje del usuario, 24h para responder en texto libre sin costo.
+Plantilla utility / marketing:  Categorías de mensaje. Utility (transaccional) es mucho más barata; marketing es la más cara.
+BSP:  Business Solution Provider: proveedor certificado para acceder a la Cloud API.
+HMAC:  Firma criptográfica para verificar que un webhook viene de quien dice venir.
+MPS:  Mensajes por segundo (throughput). 80 estándar, hasta 1.000 en tier ilimitado.
+Opt-in / opt-out (DNC):  Consentimiento para recibir mensajes / lista de “no contactar”.
+RPA (canal):  Automatización de WhatsApp Web con librerías no oficiales. Interno, no escalable, riesgo de ban.
+Warming:  Subir gradualmente el volumen manteniendo la calidad para escalar de tier.
+B · Contratos de datos (para desarrollo)
+Repetidos aquí para tenerlos a mano (ver 7.3).
+Webhook llamada → orquestador:
+{ lead_id, phone, first_name, flujo:'A'|'B', quiere_continuar:bool, conversation_id, ts }
+Orquestador → canal WhatsApp (enviar):
+POST /send  { lead_id, phone, template_or_text, params }
+Canal → CRM (mensajes en vivo):
+{ lead_id, direction:'in'|'out', text, media_url?, ts }
+Estados de lead:
+nuevo | llamado | interesado | whatsapp_enviado | respondio | caliente | en_gestion | ganado | perdido
+C · Referencias técnicas
+ElevenLabs — Batch calling, Post-call webhooks, integración Twilio y SIP trunking (docs de ElevenLabs).
+Meta — Messaging limits (límites por portafolio, tiers, escalado cada 6h) y precios por país (rate cards).
+Colombia — tarifa marketing ≈ US$0,0125 por mensaje; modelo por mensaje entregado desde jul-2025.
+Librerías WhatsApp no oficiales — whatsapp-web.js, @whiskeysockets/baileys, Evolution API, WPPConnect (riesgo de ban).
+— Fin del documento —

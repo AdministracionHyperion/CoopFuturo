@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+pythonpath = [
+  "services/dialer",
+  "services/whatsapp-rpa"
+]
+testpaths = [
+  "services/dialer/tests",
+  "services/whatsapp-rpa/tests"
+]
