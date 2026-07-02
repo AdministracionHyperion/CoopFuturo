@@ -11,6 +11,20 @@ const UploadSchema = z.object({
 
 export async function POST(req: Request) {
   const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    const formData = await req.formData();
+    const name = String(formData.get("name") ?? formData.get("campaign_name") ?? "Campana demo");
+    const file = formData.get("file");
+
+    return NextResponse.json({
+      campaign_id: `demo_${Date.now()}`,
+      inserted: file instanceof File ? 1 : 0,
+      provider_egress: false,
+      message: `Campana "${name}" creada en modo demo local.`,
+      source: "demo",
+    });
+  }
+
   const body = contentType.includes("text/csv")
     ? parseCsvUpload(await req.text())
     : await req.json();
