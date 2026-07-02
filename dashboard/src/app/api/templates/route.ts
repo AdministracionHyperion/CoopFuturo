@@ -3,10 +3,10 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET() {
   try {
-    const templates = await prisma.template.findMany({
-      orderBy: { createdAt: 'desc' }
+    const templates = await prisma.templates.findMany({
+      orderBy: { created_at: 'desc' }
     });
-    return NextResponse.json({ templates });
+    return NextResponse.json({ templates: templates.map((t) => ({ ...t, id: Number(t.id) })) });
   } catch (error) {
     console.error('Error fetching templates:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -32,11 +32,14 @@ export async function POST(req: Request) {
       }
     }
 
-    const template = await prisma.template.create({
+    const template = await prisma.templates.create({
       data: { name, content, language }
     });
 
-    return NextResponse.json({ success: true, template }, { status: 201 });
+    return NextResponse.json(
+      { success: true, template: { ...template, id: Number(template.id) } },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Error creating template:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

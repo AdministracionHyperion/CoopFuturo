@@ -8,14 +8,21 @@ import {
 
 export async function GET() {
   try {
-    const campaigns = await prisma.campaign.findMany({
+    const campaigns = await prisma.campaigns.findMany({
       include: {
-        template: true,
+        templates: true,
         _count: { select: { leads: true } }
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { created_at: 'desc' }
     });
-    return NextResponse.json({ campaigns });
+    return NextResponse.json({
+      campaigns: campaigns.map((c) => ({
+        ...c,
+        id: Number(c.id),
+        template_id: c.template_id ? Number(c.template_id) : null,
+        templates: c.templates ? { ...c.templates, id: Number(c.templates.id) } : null,
+      })),
+    });
   } catch (error) {
     console.error('Error fetching campaigns:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -37,7 +44,7 @@ export async function POST(req: Request) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    
+
     // Leer el excel
     const workbook = xlsx.read(buffer, { type: 'buffer' });
     const sheetName = workbook.SheetNames[0];
@@ -46,12 +53,12 @@ export async function POST(req: Request) {
     const rows = xlsx.utils.sheet_to_json<{ Nombre: string; Telefono: string }>(sheet);
 
     // Crear campaña
-    const campaign = await prisma.campaign.create({
+    const campaign = await prisma.campaigns.create({
       data: {
         name,
-        templateId: parseInt(templateId, 10),
-        agentId,
-        phoneNumberId,
+        template_id: BigInt(templateId),
+        agent_id: agentId,
+        phone_number_id: phoneNumberId,
       }
     });
 
@@ -59,14 +66,14 @@ export async function POST(req: Request) {
     const leadsData = rows.map(row => ({
       name: row.Nombre || 'Desconocido',
       phone: String(row.Telefono || ''),
-      campaignId: campaign.id
+      campaign_id: campaign.id
     })).filter(l => l.phone.trim() !== '');
 
     if (leadsData.length > 0) {
-      await prisma.lead.createMany({ data: leadsData });
+      await prisma.leads.createMany({ data: leadsData });
     }
 
-    return NextResponse.json({ success: true, campaignId: campaign.id, leadsCount: leadsData.length }, { status: 201 });
+    return NextResponse.json({ success: true, campaignId: Number(campaign.id), leadsCount: leadsData.length }, { status: 201 });
   } catch (error) {
     console.error('Error creating campaign:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

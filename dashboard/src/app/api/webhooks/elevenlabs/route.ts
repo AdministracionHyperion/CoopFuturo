@@ -10,10 +10,10 @@ import {
 
 async function findLead(phone: string) {
   try {
-    return await prisma.lead.findFirst({
+    return await prisma.leads.findFirst({
       where: { phone: { contains: phone.slice(-10) } },
-      include: { campaign: { include: { template: true } } },
-      orderBy: { createdAt: 'desc' },
+      include: { campaigns: { include: { templates: true } } },
+      orderBy: { created_at: 'desc' },
     });
   } catch {
     return null;
@@ -23,23 +23,23 @@ async function findLead(phone: string) {
 async function saveOutboundMessage(
   phone: string,
   text: string,
-  status: 'SENT' | 'BLOCKED',
-  leadId?: number
+  status: 'sent' | 'blocked',
+  leadId?: bigint
 ) {
   try {
-    await prisma.message.create({
+    await prisma.messages.create({
       data: {
         phone,
-        text,
-        direction: 'OUTBOUND',
+        body: text,
+        direction: 'outbound',
         status,
-        leadId,
+        lead_id: leadId,
       },
     });
-    if (leadId && status === 'SENT') {
-      await prisma.lead.update({
+    if (leadId && status === 'sent') {
+      await prisma.leads.update({
         where: { id: leadId },
-        data: { status: 'MSG_SENT' },
+        data: { status: 'whatsapp_enviado' },
       });
     }
   } catch (error) {
@@ -59,13 +59,13 @@ export async function POST(req: Request) {
 
     const phone = normalizePhone(phoneNumber);
     const lead = await findLead(phone);
-    const template = lead?.campaign?.template;
+    const template = lead?.campaigns?.templates;
     const messageText = template
       ? fillTemplateContent(template.content, [name, 'CoopFuturo'])
       : `Hola ${name}, te contactamos de CoopFuturo. Segun lo acordado en nuestra llamada, aqui tienes la informacion de tu credito pre-aprobado. Tienes alguna duda?`;
 
     if (!isWhatsAppSendEnabled()) {
-      await saveOutboundMessage(phone, messageText, 'BLOCKED', lead?.id);
+      await saveOutboundMessage(phone, messageText, 'blocked', lead?.id);
       return NextResponse.json({
         success: true,
         whatsappSent: false,
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
       await sendTextMessage(phone, messageText);
     }
 
-    await saveOutboundMessage(phone, messageText, 'SENT', lead?.id);
+    await saveOutboundMessage(phone, messageText, 'sent', lead?.id);
 
     return NextResponse.json({
       success: true,

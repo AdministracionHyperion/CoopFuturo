@@ -9,25 +9,25 @@ export async function GET(req: Request) {
 
     if (phone) {
       const normalized = normalizePhone(phone);
-      const messages = await prisma.message.findMany({
+      const messages = await prisma.messages.findMany({
         where: { phone: normalized },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { created_at: 'asc' },
       });
 
-      const lead = await prisma.lead.findFirst({
+      const lead = await prisma.leads.findFirst({
         where: { phone: { contains: normalized.slice(-10) } },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       return NextResponse.json({
         phone: normalized,
         name: lead?.name || normalized,
-        messages,
+        messages: messages.map((m) => ({ ...m, id: Number(m.id), text: m.body })),
       });
     }
 
-    const allMessages = await prisma.message.findMany({
-      orderBy: { createdAt: 'desc' },
+    const allMessages = await prisma.messages.findMany({
+      orderBy: { created_at: 'desc' },
     });
 
     const conversationMap = new Map<
@@ -38,20 +38,20 @@ export async function GET(req: Request) {
     for (const msg of allMessages) {
       if (conversationMap.has(msg.phone)) continue;
 
-      const lead = await prisma.lead.findFirst({
+      const lead = await prisma.leads.findFirst({
         where: { phone: { contains: msg.phone.slice(-10) } },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
       const unread = allMessages.filter(
-        (m) => m.phone === msg.phone && m.direction === 'INBOUND' && m.status === 'RECEIVED'
+        (m) => m.phone === msg.phone && m.direction === 'inbound' && m.status === 'received'
       ).length;
 
       conversationMap.set(msg.phone, {
         phone: msg.phone,
         name: lead?.name || msg.phone,
-        lastMsg: msg.text.slice(0, 60) + (msg.text.length > 60 ? '...' : ''),
-        lastAt: msg.createdAt,
+        lastMsg: msg.body.slice(0, 60) + (msg.body.length > 60 ? '...' : ''),
+        lastAt: msg.created_at,
         unread,
       });
     }
@@ -93,33 +93,33 @@ export async function POST(req: Request) {
       id: Date.now(),
       phone: normalized,
       text: text.trim(),
-      direction: 'OUTBOUND',
-      status: 'SENT',
+      direction: 'outbound',
+      status: 'sent',
       createdAt: new Date().toISOString(),
     };
 
     try {
-      const lead = await prisma.lead.findFirst({
+      const lead = await prisma.leads.findFirst({
         where: { phone: { contains: normalized.slice(-10) } },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { created_at: 'desc' },
       });
 
-      const saved = await prisma.message.create({
+      const saved = await prisma.messages.create({
         data: {
           phone: normalized,
-          text: text.trim(),
-          direction: 'OUTBOUND',
-          status: 'SENT',
-          leadId: lead?.id,
+          body: text.trim(),
+          direction: 'outbound',
+          status: 'sent',
+          lead_id: lead?.id,
         },
       });
       message = {
-        id: saved.id,
+        id: Number(saved.id),
         phone: saved.phone,
-        text: saved.text,
+        text: saved.body,
         direction: saved.direction,
         status: saved.status,
-        createdAt: saved.createdAt.toISOString(),
+        createdAt: saved.created_at.toISOString(),
       };
     } catch (dbError) {
       console.warn('Mensaje enviado pero no guardado en BD:', dbError);
