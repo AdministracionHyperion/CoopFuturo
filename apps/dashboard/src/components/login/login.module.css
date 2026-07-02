@@ -13,7 +13,7 @@
   position: relative;
   min-height: 100vh;
   overflow: hidden;
-  background: var(--coop-bg-soft);
+  background: #0f2414;
   color: var(--coop-title);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
@@ -23,186 +23,345 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  background: #0f2414;
 }
 
-.backgroundGradient {
+.meshBase {
   position: absolute;
-  inset: -15%;
+  inset: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(192, 216, 196, 0.45), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 85% 75%, rgba(46, 107, 56, 0.12), transparent 50%),
-    linear-gradient(165deg, #f7fbf8 0%, var(--coop-bg-soft) 45%, #e4efe7 100%);
-  animation: gradientShift 42s ease-in-out infinite alternate;
+    radial-gradient(ellipse 120% 80% at 50% 120%, rgba(73, 230, 112, 0.22), transparent 55%),
+    radial-gradient(ellipse 90% 70% at 0% 0%, rgba(46, 107, 56, 0.45), transparent 50%),
+    linear-gradient(160deg, #1a3d24 0%, #0f2414 40%, #142818 100%);
 }
 
-.backgroundGlow {
+.meshFlow {
   position: absolute;
-  width: 520px;
-  height: 520px;
-  top: -120px;
-  right: -80px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(76, 153, 89, 0.14), transparent 68%);
-  filter: blur(2px);
-  animation: glowDrift 36s ease-in-out infinite;
+  inset: -50%;
+  opacity: 0.85;
+  transform-origin: 50% 50%;
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    rgba(73, 230, 112, 0.15),
+    rgba(192, 216, 196, 0.08),
+    rgba(6, 106, 171, 0.1),
+    rgba(46, 107, 56, 0.2),
+    rgba(73, 230, 112, 0.15)
+  );
+  animation: meshRotate 22s linear infinite;
 }
 
-.backgroundGlowSecondary {
+.geoStage {
   position: absolute;
-  width: 420px;
-  height: 420px;
-  bottom: -100px;
-  left: -60px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(192, 216, 196, 0.35), transparent 70%);
-  filter: blur(3px);
-  animation: glowDriftAlt 48s ease-in-out infinite;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  --geo-orbit-r: min(42vmin, 340px);
 }
 
-.backgroundScene {
+.geoLayer {
   position: absolute;
-  inset: -8%;
-  animation: scenePan 52s ease-in-out infinite;
+  width: min(92vmin, 780px);
+  height: min(92vmin, 780px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 50%;
 }
 
-@keyframes gradientShift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(-3%, -2%, 0) scale(1.06);
-  }
-}
-
-@keyframes glowDrift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(-40px, 30px, 0);
-  }
-}
-
-@keyframes glowDriftAlt {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(35px, -25px, 0);
-  }
-}
-
-@keyframes scenePan {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  33% {
-    transform: translate3d(2.5%, -1.8%, 0) rotate(0.35deg);
-  }
-  66% {
-    transform: translate3d(-2%, 2.2%, 0) rotate(-0.25deg);
-  }
-}
-
-.motif {
-  position: absolute;
-  color: var(--coop-green-dark);
-  opacity: 0.07;
-  filter: blur(0.4px);
-  will-change: transform;
-}
-
-.motif svg {
+.geoSvg {
   width: 100%;
   height: 100%;
-  display: block;
 }
 
-.motifHandshake {
-  width: 140px;
-  height: 140px;
+.geoStrokeHex {
+  fill: rgba(73, 230, 112, 0.04);
+  stroke: rgba(73, 230, 112, 0.45);
+  stroke-width: 2;
+}
+
+.geoStrokeHexInner {
+  fill: transparent;
+  stroke: rgba(192, 216, 196, 0.28);
+  stroke-width: 1.5;
+}
+
+.geoStrokeRing {
+  stroke: rgba(73, 230, 112, 0.35);
+  stroke-width: 2;
+  fill: none;
+}
+
+.geoStrokeRingDashed {
+  stroke: rgba(6, 106, 171, 0.4);
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.geoStrokeSquare {
+  fill: rgba(73, 230, 112, 0.03);
+  stroke: rgba(73, 230, 112, 0.3);
+  stroke-width: 1.5;
+}
+
+.geoSpinFast {
+  animation: spinLoop 32s linear infinite reverse;
+  width: min(78vmin, 660px);
+  height: min(78vmin, 660px);
+}
+
+.geoSpinReverse {
+  animation: spinLoop 40s linear infinite reverse;
+  width: min(68vmin, 580px);
+  height: min(68vmin, 580px);
+}
+
+.geoTilt3d {
+  animation: geoWobble 14s ease-in-out infinite;
+  width: min(85vmin, 720px);
+  height: min(85vmin, 720px);
+  transform-origin: 50% 50%;
+}
+
+.geoTiltPlane {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotateX(62deg);
+  transform-style: preserve-3d;
+}
+
+.geoRing3d {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: rgba(73, 230, 112, 0.55);
+  border-right-color: rgba(192, 216, 196, 0.25);
+  border-bottom-color: rgba(6, 106, 171, 0.35);
+  border-left-color: rgba(73, 230, 112, 0.15);
+  transform-origin: 50% 50%;
+  animation: spinLoop 20s linear infinite;
+  box-shadow:
+    0 0 40px rgba(73, 230, 112, 0.25),
+    inset 0 0 60px rgba(73, 230, 112, 0.08);
+}
+
+.geoOrbitDots {
+  position: absolute;
+  width: min(88vmin, 740px);
+  height: min(88vmin, 740px);
+  transform-origin: 50% 50%;
+  animation: spinLoop 26s linear infinite;
+}
+
+.geoDotArm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(calc(var(--i) * 60deg)) translateY(calc(-1 * var(--geo-orbit-r)));
+}
+
+.geoDot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #49e670 0%, rgba(73, 230, 112, 0.2) 70%);
+  box-shadow: 0 0 16px rgba(73, 230, 112, 0.85);
+  transform-origin: center;
+  animation: geoDotPulse 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.35s);
+}
+
+.shimmerSweep {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(73, 230, 112, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 52%,
+    transparent 58%
+  );
+  animation: shimmerPass 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes spinLoop {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes geoWobble {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.04) translateY(-12px);
+  }
+}
+
+@keyframes geoDotPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes shimmerPass {
+  0%,
+  100% {
+    transform: translateX(-30%) rotate(12deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(30%) rotate(12deg);
+    opacity: 0.85;
+  }
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+}
+
+.blobOne {
+  width: min(520px, 55vw);
+  height: min(520px, 55vw);
+  top: -8%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(73, 230, 112, 0.55) 0%, rgba(46, 107, 56, 0.2) 45%, transparent 70%);
+  animation: blobDriftA 18s ease-in-out infinite;
+}
+
+.blobTwo {
+  width: min(480px, 50vw);
+  height: min(480px, 50vw);
+  top: 35%;
+  right: -12%;
+  background: radial-gradient(circle, rgba(76, 153, 89, 0.5) 0%, transparent 65%);
+  animation: blobDriftB 22s ease-in-out infinite;
+}
+
+.blobThree {
+  width: min(400px, 42vw);
+  height: min(400px, 42vw);
+  bottom: -10%;
+  left: 20%;
+  background: radial-gradient(circle, rgba(6, 106, 171, 0.35) 0%, transparent 68%);
+  animation: blobDriftC 20s ease-in-out infinite;
+}
+
+.blobFour {
+  width: min(360px, 38vw);
+  height: min(360px, 38vw);
   top: 12%;
-  left: 8%;
-  animation: floatA 20s ease-in-out infinite;
+  right: 22%;
+  background: radial-gradient(circle, rgba(192, 216, 196, 0.35) 0%, transparent 70%);
+  animation: blobDriftD 16s ease-in-out infinite;
 }
 
-.motifCertificate {
-  width: 120px;
-  height: 120px;
-  top: 18%;
-  right: 12%;
-  animation: floatB 22s ease-in-out infinite;
-  opacity: 0.06;
+.gridOverlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, black 20%, transparent 75%);
+  animation: gridSlide 40s linear infinite;
 }
 
-.motifAdvisor {
-  width: 130px;
-  height: 130px;
-  bottom: 22%;
-  left: 14%;
-  animation: floatC 24s ease-in-out infinite;
-  opacity: 0.08;
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 85% at 50% 45%, transparent 35%, rgba(8, 20, 12, 0.55) 100%);
 }
 
-.motifLaptop {
-  width: 150px;
-  height: 150px;
-  bottom: 14%;
-  right: 10%;
-  animation: floatA 18s ease-in-out infinite reverse;
+@keyframes meshRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.motifGrowth {
-  width: 110px;
-  height: 110px;
-  top: 42%;
-  left: 4%;
-  animation: floatB 19s ease-in-out infinite;
-  opacity: 0.05;
-}
-
-.motifEducation {
-  width: 160px;
-  height: 160px;
-  top: 38%;
-  right: 6%;
-  animation: floatC 21s ease-in-out infinite reverse;
-  opacity: 0.06;
-}
-
-@keyframes floatA {
+@keyframes blobDriftA {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(24px, -28px, 0) scale(1.05);
-  }
-}
-
-@keyframes floatB {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-28px, 22px, 0) rotate(-3deg);
-  }
-}
-
-@keyframes floatC {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate(0, 0) scale(1);
   }
   33% {
-    transform: translate3d(18px, 20px, 0);
+    transform: translate(8vw, 6vh) scale(1.08);
   }
   66% {
-    transform: translate3d(-16px, -18px, 0);
+    transform: translate(4vw, -4vh) scale(0.95);
+  }
+}
+
+@keyframes blobDriftB {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-10vw, 5vh) scale(1.1);
+  }
+}
+
+@keyframes blobDriftC {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(6vw, -8vh) scale(1.05);
+  }
+}
+
+@keyframes blobDriftD {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  40% {
+    transform: translate(-5vw, 8vh) scale(1.12);
+  }
+  80% {
+    transform: translate(3vw, -3vh) scale(0.92);
+  }
+}
+
+@keyframes gridSlide {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
   }
 }
 
@@ -221,14 +380,14 @@
   max-width: 420px;
   padding: 2.25rem 2rem 2rem;
   border-radius: 20px;
-  border: 1px solid rgba(192, 216, 196, 0.65);
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   box-shadow:
-    0 1px 2px rgba(20, 25, 21, 0.04),
-    0 12px 40px rgba(39, 63, 43, 0.08),
-    0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.5) inset;
   animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -299,6 +458,17 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.authError {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #9a3412;
+  background: rgba(194, 65, 12, 0.08);
+  border: 1px solid rgba(194, 65, 12, 0.2);
 }
 
 .field {
@@ -429,21 +599,18 @@
   .title {
     font-size: 1.45rem;
   }
-
-  .motif {
-    opacity: 0.04;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backgroundGradient,
-  .backgroundGlow,
-  .backgroundGlowSecondary,
-  .backgroundScene {
-    animation: none !important;
-  }
-
-  .motif {
+  .meshFlow,
+  .blob,
+  .gridOverlay,
+  .geoLayer,
+  .geoOrbitDots,
+  .geoDot,
+  .shimmerSweep,
+  .geoRing3d,
+  .geoTilt3d {
     animation: none !important;
   }
 
