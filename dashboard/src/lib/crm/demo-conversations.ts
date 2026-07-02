@@ -55,26 +55,70 @@ export const demoConversationsByPhone: Record<string, DemoMessage[]> = {
       time: '09:19',
     },
   ],
+  '+573005556677': [
+    {
+      id: 'm1',
+      direction: 'outbound',
+      text: 'Hola Isabella, te escribe CoopFuturo. Vimos tu cupo preaprobado con la Universidad ICESI. ¿Seguimos por WhatsApp?',
+      time: '14:10',
+    },
+    {
+      id: 'm2',
+      direction: 'inbound',
+      text: 'Hola, sí. Estoy lista para subir documentos.',
+      time: '14:12',
+    },
+    {
+      id: 'm3',
+      direction: 'outbound',
+      text: 'Perfecto. Necesitamos cédula, certificado de matrícula y soporte de ingresos del codeudor. ¿Los tienes en PDF?',
+      time: '14:13',
+    },
+    {
+      id: 'm4',
+      direction: 'inbound',
+      text: 'Sí, los tengo. ¿Se los envío por aquí mismo?',
+      time: '14:15',
+    },
+    {
+      id: 'm5',
+      direction: 'outbound',
+      text: 'Sí, por favor. Un asesor revisará y te confirma el desembolso en las próximas horas.',
+      time: '14:16',
+    },
+  ],
 };
 
 export function getDemoThread(lead: LeadRow): DemoMessage[] {
-  const byPhone = demoConversationsByPhone[lead.phone];
+  const phone = lead.phone?.trim();
+  const byPhone = phone ? demoConversationsByPhone[phone] : undefined;
   if (byPhone?.length) {
     return byPhone;
   }
 
-  if (lead.status === 'caliente' || lead.status === 'respondio') {
+  const preview = lead.last_message_preview?.trim();
+  const activeStatuses: LeadRow['status'][] = [
+    'caliente',
+    'respondio',
+    'en_gestion',
+    'whatsapp_enviado',
+    'interesado',
+  ];
+  const shouldShowThread = activeStatuses.includes(lead.status) || Boolean(preview);
+
+  if (shouldShowThread) {
+    const firstName = lead.name.split(' ')[0] || 'cliente';
     return [
       {
         id: 'fallback-o',
         direction: 'outbound',
-        text: `Hola ${lead.name.split(' ')[0]}, te contactamos de CoopFuturo por tu proceso de crédito educativo.`,
+        text: `Hola ${firstName}, te contactamos de CoopFuturo por tu proceso de crédito educativo.`,
         time: '09:00',
       },
       {
         id: 'fallback-i',
         direction: 'inbound',
-        text: lead.last_message_preview || 'Hola, sí estoy interesado/a en continuar.',
+        text: preview || 'Hola, sí estoy interesado/a en continuar.',
         time: '09:02',
       },
     ];
