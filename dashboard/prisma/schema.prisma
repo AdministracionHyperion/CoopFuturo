@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model WhatsAppConfig {
+  id              Int      @id @default(1)
+  accessToken     String
+  phoneNumberId   String
+  businessAccountId String
+  verifyToken     String
+  updatedAt       DateTime @updatedAt
+}
+
+model Template {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique
+  content     String     @db.Text
+  language    String     @default("es")
+  status      String     @default("APPROVED") // APPROVED, PENDING, REJECTED
+  campaigns   Campaign[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Campaign {
+  id            Int      @id @default(autoincrement())
+  name          String
+  templateId    Int
+  template      Template @relation(fields: [templateId], references: [id])
+  agentId       String
+  phoneNumberId String
+  status        String   @default("DRAFT") // DRAFT, RUNNING, COMPLETED
+  leads         Lead[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Lead {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phone       String
+  campaignId  Int
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  status      String   @default("PENDING") // PENDING, CALLED, MSG_SENT, FAILED
+  messages    Message[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  leadId    Int?
+  lead      Lead?    @relation(fields: [leadId], references: [id])
+  phone     String
+  text      String   @db.Text
+  direction String   // OUTBOUND, INBOUND
+  status    String   // SENT, DELIVERED, READ, RECEIVED
+  createdAt DateTime @default(now())
+}
