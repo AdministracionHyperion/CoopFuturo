@@ -1,0 +1,17 @@
+{
+  "provider": "elevenlabs",
+  "environment": "future-sandbox",
+  "webhook_signature_required": true,
+  "missing_signature_action": "reject",
+  "invalid_signature_action": "reject",
+  "replay_protection_required": true,
+  "raw_payload_persistence": false,
+  "payload_sanitizer_required": true,
+  "webhook_secret_ref": "<SECRET_MANAGER_REF_ELEVENLABS_WEBHOOK_SECRET>",
+  "sample_payload": {
+    "event_type": "<EVENT_TYPE_PLACEHOLDER>",
+    "event_id": "<EVENT_ID_PLACEHOLDER>",
+    "call_ref": "<SANITIZED_CALL_REF_PLACEHOLDER>",
+    "transcript": "[OMITTED]"
+  }
+}

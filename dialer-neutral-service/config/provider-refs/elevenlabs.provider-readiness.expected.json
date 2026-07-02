@@ -1,0 +1,39 @@
+{
+  "provider": "elevenlabs",
+  "provider_mode": "disabled",
+  "provider_egress_enabled": false,
+  "live_calls_enabled": false,
+  "api_key_ref_declared": false,
+  "agent_ref_declared": false,
+  "number_ref_declared": false,
+  "webhook_secret_ref_declared": false,
+  "sip_trunk_ref_declared": false,
+  "resolver_available": false,
+  "resolver_mode": "disabled",
+  "required_refs_resolvable": false,
+  "secret_values_exposed": false,
+  "sandbox_ready": false,
+  "live_ready": false,
+  "production_enabled": false,
+  "sandbox_validation_status": "not_started",
+  "requires_security_approval": true,
+  "requires_operations_approval": true,
+  "requires_product_approval": true,
+  "webhook_signature_required": true,
+  "raw_payload_persistence": false,
+  "secret_refs": [
+    "ELEVENLABS_API_KEY_REF",
+    "ELEVENLABS_AGENT_REF",
+    "ELEVENLABS_PHONE_NUMBER_REF",
+    "ELEVENLABS_WEBHOOK_SECRET_REF",
+    "ELEVENLABS_WORKSPACE_REF",
+    "SIP_TRUNK_REF",
+    "SIP_PROVIDER_CONFIG_REF"
+  ],
+  "blockers": [
+    "provider_mode_disabled",
+    "missing_security_approval",
+    "missing_operations_approval",
+    "missing_product_approval"
+  ]
+}

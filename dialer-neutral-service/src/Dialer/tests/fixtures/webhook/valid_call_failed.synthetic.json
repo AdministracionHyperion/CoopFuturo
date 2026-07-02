@@ -1,0 +1,14 @@
+{
+  "test_only": true,
+  "event_type": "post_call_failed",
+  "event_id": "<TEST_ONLY_EVENT_FAILED>",
+  "idempotency_key": "webhook-rehearsal-failed-001",
+  "status": "failed",
+  "conversation_status": "failed",
+  "provider_status_class": "4xx",
+  "call_completed": false,
+  "answered": false,
+  "duration_sec": 0,
+  "end_reason": "provider_rejected",
+  "sanitized_error_class": "provider_rejected_synthetic"
+}

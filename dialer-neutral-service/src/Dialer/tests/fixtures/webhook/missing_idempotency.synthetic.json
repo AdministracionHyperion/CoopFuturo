@@ -1,0 +1,11 @@
+{
+  "test_only": true,
+  "event_type": "post_call_completed",
+  "event_id": "<TEST_ONLY_EVENT_MISSING_IDEMPOTENCY>",
+  "status": "completed",
+  "provider_status_class": "2xx",
+  "call_completed": true,
+  "answered": true,
+  "duration_sec": 7,
+  "end_reason": "completed"
+}

@@ -1,0 +1,129 @@
+version: '3.9'
+
+services:
+  dialer-engine:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dialer
+    image: dialer-engine:latest
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - WORKERS=4
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./infrastructure/ml/models:/app/infrastructure/ml/models
+      - ./logs:/app/logs
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+          cpus: '8'
+        reservations:
+          memory: 4G
+    networks:
+      - dialer-net
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8080/health').raise_for_status()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  dialer-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    image: dialer-worker:latest
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - dialer-engine
+      - redis
+    deploy:
+      replicas: 8
+      resources:
+        limits:
+          memory: 10G
+          cpus: '10'
+    networks:
+      - dialer-net
+
+  dialer-gui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gui
+    image: dialer-gui:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+    depends_on:
+      - dialer-engine
+    networks:
+      - dialer-net
+
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 4gb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+      --tcp-backlog 511
+      --hz 20
+      --latency-tracking yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - redis-data:/data
+    networks:
+      - dialer-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - dialer-net
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-dialer2024}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/grafana/dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - dialer-net
+    ports:
+      - "3000:3000"
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  dialer-net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 9000

@@ -1,0 +1,70 @@
+# Async core
+uvloop==0.21.0
+aiohttp[speedups]==3.11.11
+aiofiles==24.1.0
+
+# API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+backoff==2.2.1
+python-multipart==0.0.20  # Required by FastAPI UploadFile for /campaigns/{id}/contacts
+
+# Auth & Security
+bcrypt==4.2.1              # Password hashing (security.py)
+python-jose[cryptography]==3.3.0  # JWT encode/decode (security.py)
+slowapi==0.1.9             # Rate limiting (brute-force protection on /api/auth/login)
+
+# Database
+asyncpg==0.30.0
+sqlalchemy[asyncio]==2.0.36
+alembic==1.14.1
+psycopg2-binary==2.9.10
+
+# Redis
+redis[hiredis]==5.2.1
+
+# ML
+scikit-learn==1.6.1
+pandas==2.2.3
+numpy==2.2.1
+joblib==1.4.2
+
+# Google Cloud
+google-cloud-storage==2.19.0
+google-auth==2.37.0
+
+# GUI
+PyQt6==6.8.0
+PyQt6-Qt6==6.8.1
+pyqt6-sip==13.9.1
+
+# Data processing
+openpyxl==3.1.5
+xlrd==2.0.1
+phonenumbers==8.13.52
+pytz==2024.2
+soundfile==0.12.1  # AMD adapter — audio trim before POST /detect
+
+# Compliance & validation
+pydantic==2.10.4
+pydantic-settings==2.7.1
+holidays==0.65
+
+# Monitoring
+prometheus-client==0.21.1
+structlog==24.4.0
+sentry-sdk==2.19.2
+
+# Utils
+orjson==3.10.12
+python-dotenv==1.0.1
+tenacity==9.0.0
+cachetools==5.5.1
+click==8.1.8
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+pytest-mock==3.14.0
+pytest-benchmark==5.1.0

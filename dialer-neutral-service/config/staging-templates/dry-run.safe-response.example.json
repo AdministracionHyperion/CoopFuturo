@@ -1,0 +1,8 @@
+{
+  "status": "dry_run_accepted",
+  "idempotency_key": "hyperion-sandbox-key-001",
+  "internal_call_id": "dryrun_sandbox_synthetic_001",
+  "blocked_reasons": [],
+  "would_call_provider": false,
+  "provider_egress": false
+}

@@ -1,0 +1,6 @@
+{
+  "status": "blocked",
+  "reason": "live_dispatch_disabled",
+  "provider_egress": false,
+  "would_call_provider": false
+}

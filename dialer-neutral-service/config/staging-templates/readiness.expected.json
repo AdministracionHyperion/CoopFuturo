@@ -1,0 +1,13 @@
+{
+  "env": "staging",
+  "idempotency_store_mode": "postgres",
+  "idempotency_ready": true,
+  "migration_ready": true,
+  "dry_run_ready": true,
+  "dispatch_ready": false,
+  "dispatch_blocked_reason": ["live_dispatch_disabled"],
+  "provider_egress_enabled": false,
+  "live_dispatch_enabled": false,
+  "warnings": [],
+  "blockers": ["live_dispatch_disabled"]
+}

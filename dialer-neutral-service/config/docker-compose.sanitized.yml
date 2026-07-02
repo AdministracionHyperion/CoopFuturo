@@ -1,0 +1,571 @@
+# Sanitized Docker Compose surface generated for architecture review.
+# Do not use this file for production deploys.
+# Values are placeholders only; real .env values were not read or copied.
+
+# ============================================================================
+#  Production stack for ia-calls (Contabo VPS target).
+# ============================================================================
+#
+#  Services exposed publicly (via Traefik on :80 / :443):
+#    https://app.${DOMAIN}      → WebApp (Next.js)
+#    https://api.${DOMAIN}      → Dialer API (FastAPI + webhooks)
+#    https://grafana.${DOMAIN}  → Grafana dashboards (behind basic-auth)
+#
+#  Services internal only (never exposed to the internet):
+#    postgres, redis, amd, prometheus
+#
+#  Prerequisites on the host:
+#    1. Docker Engine >= 24 + Compose plugin >= 2.20
+#    2. Public DNS A records pointing to the VPS:
+#         app.${DOMAIN}, api.${DOMAIN}, grafana.${DOMAIN}
+#    3. A filled-in ``.env`` at the repo root (copy ``.env.prod.example``).
+#
+#  Bring up:
+#    docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+#  Tear down (keeping volumes):
+#    docker compose -f docker-compose.prod.yml down
+#
+#  Nuke everything (destroys the DB):
+#    docker compose -f docker-compose.prod.yml down -v
+# ============================================================================
+
+name: ia-calls-prod
+
+# Default logging driver with rotation — keeps the VPS disk from filling up.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+# Common restart policy for application services.
+x-restart: &default-restart
+  restart: unless-stopped
+
+services:
+
+  # ==========================================================================
+  # Traefik — reverse proxy + automatic Let's Encrypt certificates.
+  # ==========================================================================
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    <<: *default-restart
+    environment:
+      # Docker Engine 29+ requires API version >=1.44; Traefik's embedded
+      # docker client defaults to 1.24 which the newer daemon rejects.
+      DOCKER_API_VERSION: ${DOCKER_API_VERSION}
+    command:
+      # Entrypoints.
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      # Internal entrypoint for /ping healthcheck (no redirect to HTTPS).
+      - "--entrypoints.internal.address=:8082"
+      # HTTP → HTTPS redirect.
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+      # Traefik defaults already enforce TLS 1.2 minimum with the ``le``
+      # certresolver. If you need strict TLS options (modern cipher suites,
+      # HTTP/3, OCSP stapling) mount a dynamic ``/etc/traefik/dynamic.yml``
+      # and reference it here with ``tls.options=<name>@file``.
+      # Providers.
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=ia-calls-prod_public"
+      - "--providers.file.filename=/etc/traefik/dynamic-mercagan.yml"
+      - "--providers.file.watch=true"
+      # Let's Encrypt (HTTP-01 challenge).
+      - "--certificatesresolvers.le.acme.email=${ACME_EMAIL}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.le.acme.httpchallenge=true"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      # Logs (access log off by default — enable if you need audits).
+      - "--log.level=INFO"
+      - "--accesslog=false"
+      # Dashboard API (read-only, behind basic-auth if you enable it later).
+      - "--api.dashboard=true"
+      - "--api.insecure=false"
+      # Ping endpoint for container healthcheck (scoped to internal entrypoint).
+      - "--ping=true"
+      - "--ping.entrypoint=internal"
+    labels:
+      - "traefik.enable=false"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-acme:/letsencrypt
+      - ./traefik-dynamic-mercagan.yml:/etc/traefik/dynamic-mercagan.yml:ro
+    networks:
+      - public
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8082/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ==========================================================================
+  # PostgreSQL 16 — campaigns, contacts, calls, DDIs.
+  # ==========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: ia-postgres
+    <<: *default-restart
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: ${POSTGRES_INITDB_ARGS}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./Dialer_Calls_Old_Verified-main/Dialer_Calls_Old_Verified-main/Dialer/adapters/secondary/postgres/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - private
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  # ==========================================================================
+  # Redis — dispatcher queue + metrics cache.
+  # ==========================================================================
+  redis:
+    image: redis:7.2-alpine
+    container_name: ia-redis
+    <<: *default-restart
+    # ``${REDIS_PASSWORD}`` — compose aborts with the message below if
+    # the variable is unset or empty. Never let the broker run open.
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+      --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    networks:
+      - private
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  # ==========================================================================
+  # AMD microservice — <=3s audio classification.
+  # ==========================================================================
+  amd:
+    build:
+      context: ./AMD-main/AMD-main
+      dockerfile: Dockerfile
+    image: ia-calls/amd:prod
+    container_name: ia-amd
+    <<: *default-restart
+    environment:
+      AMD_LOG_LEVEL: ${AMD_LOG_LEVEL}
+      INFERENCE_TIMEOUT_MS: ${INFERENCE_TIMEOUT_MS}
+    networks:
+      - private
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  # ==========================================================================
+  # ASR microservice — DDI pool + Thompson Sampling + anti-spam + EL sync.
+  # Internal only (never exposed via Traefik). Uses a dedicated Postgres DB
+  # called ``llamadas`` hosted inside the same ia-postgres container.
+  # ==========================================================================
+  asr:
+    build:
+      context: ./Dialer_Calls_Old_Verified-main/Dialer_Calls_Old_Verified-main/Asr-Api
+      dockerfile: Dockerfile
+    image: ia-calls/asr:prod
+    container_name: ia-asr
+    <<: *default-restart
+    environment:
+      # Points at the shared Postgres container. The ASR uses a SEPARATE
+      # database (``llamadas``) from the Dialer's (``${DB_NAME}``). The
+      # DB must be pre-created (see DEPLOY.md Appendix B for one-shot SQL).
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_MIN_CONNECTIONS: ${DB_MIN_CONNECTIONS}
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS}
+      API_HOST: ${API_HOST}
+      API_PORT: ${API_PORT}
+      LOG_LEVEL: ${LOG_LEVEL}
+      TIMEZONE: ${TIMEZONE}
+      # ElevenLabs (used by POST /api/v1/asr/pool/sync to refresh DDIs).
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY}
+      ELEVENLABS_BASE_URL: ${ELEVENLABS_BASE_URL}
+      # RabbitMQ is OPTIONAL. Leaving RABBITMQ_URL empty disables the
+      # async consumers (validation / voicemail). The core rotation
+      # endpoint works fine without them.
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      # FreeSWITCH ESL also optional; only used if you run FS alongside.
+      FREESWITCH_ESL_HOST: ${FREESWITCH_ESL_HOST}
+      # Pool tuning (keeping defaults from .env.example).
+      DEFAULT_MAX_CALLS_PER_HOUR: ${DEFAULT_MAX_CALLS_PER_HOUR}
+      WARMUP_DAYS: ${WARMUP_DAYS}
+      MIN_SECONDS_BETWEEN_CALLS: ${MIN_SECONDS_BETWEEN_CALLS}
+      # Call window (Ley 2300). Defaults in anti_spam_config.py already
+      # respect the law (7am-9pm in aggressive_mode). Override here only
+      # for testing / QA windows. NEVER leave 0-24 in production.
+      COL_CALL_START_HOUR: ${COL_CALL_START_HOUR}
+      COL_CALL_END_HOUR: ${COL_CALL_END_HOUR}
+      COL_EXTENDED_START: ${COL_EXTENDED_START}
+      COL_EXTENDED_END: ${COL_EXTENDED_END}
+      CAMPAIGN_MODE_ENABLED: ${CAMPAIGN_MODE_ENABLED}
+      CAMPAIGN_AGGRESSIVE: ${CAMPAIGN_AGGRESSIVE}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - private
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # ==========================================================================
+  # Dialer API — FastAPI REST + webhooks + ML scheduler.
+  # ==========================================================================
+  dialer-api:
+    build:
+      context: ./Dialer_Calls_Old_Verified-main/Dialer_Calls_Old_Verified-main/Dialer
+      dockerfile: docker/Dockerfile.dialer
+    image: ia-calls/dialer-api:prod
+    container_name: ia-dialer-api
+    <<: *default-restart
+    environment:
+      # ---- Runtime hardening ----
+      # APP_ENV=production activates: strict CORS, hidden /docs, and a
+      # hard-fail if COMPLIANCE_BYPASS is accidentally turned on. Never
+      # leave this as ``development`` in production.
+      APP_ENV: ${APP_ENV}
+      # Comma-separated allow-list for CORS. '*' is rejected at import
+      # time when APP_ENV=production. Include every origin the browser
+      # will hit the API from (the WebApp itself, any admin console, etc.).
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      # Swagger UI / ReDoc / openapi.json — hidden by default in prod.
+      # Set EXPOSE_DOCS=true temporarily if you need to pull the spec
+      # (e.g. generate a client SDK); flip back to false after.
+      EXPOSE_DOCS: ${EXPOSE_DOCS}
+      # Ley 2300 enforcement. Default false; set to "true" in .env
+      # ONLY together with COMPLIANCE_BYPASS_ACK=true (double opt-in).
+      COMPLIANCE_BYPASS: ${COMPLIANCE_BYPASS}
+      COMPLIANCE_BYPASS_ACK: ${COMPLIANCE_BYPASS_ACK}
+      LOG_LEVEL: ${LOG_LEVEL}
+
+      # ---- DB / Redis / AMD — internal service names on the private network ----
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # REDIS_PASSWORD is required at the redis service level (``${VAR}``),
+      # so it is guaranteed to be set here too.
+      REDIS_URL: ${REDIS_URL}
+      AMD_ENABLED: ${AMD_ENABLED}
+      AMD_URL: ${AMD_URL}
+      AMD_TIMEOUT_MS: ${AMD_TIMEOUT_MS}
+      AMD_MAX_RETRIES: ${AMD_MAX_RETRIES}
+
+      # ---- ElevenLabs ----
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY}
+      ELEVENLABS_BASE_URL: ${ELEVENLABS_BASE_URL}
+      # HMAC-SHA256 secret used to verify /webhooks/call-completed. Copy
+      # from the ElevenLabs workspace → Webhooks panel. Leaving this
+      # blank makes the webhook endpoint accept unsigned requests (only
+      # for dev) and logs a loud warning at startup.
+      ELEVENLABS_WEBHOOK_SECRET: ${ELEVENLABS_WEBHOOK_SECRET}
+      # ASR microservice URL. Leave empty to fall back to the static
+      # rotator (uses FALLBACK_DDI_PHONE_NUMBER_ID below).
+      ASR_API_URL: ${ASR_API_URL}
+      NUMBER_ROTATION_MODE: ${NUMBER_ROTATION_MODE}
+      # Single-DDI fallback used when ASR is absent. Copy the
+      # phone_number_id from the ElevenLabs workspace (it starts with
+      # ``phnum_``). phone_number is purely decorative (logs).
+      FALLBACK_DDI_PHONE_NUMBER_ID: ${FALLBACK_DDI_PHONE_NUMBER_ID}
+      FALLBACK_DDI_PHONE_NUMBER: ${FALLBACK_DDI_PHONE_NUMBER}
+
+      # ---- Public demo endpoint (/api/demo/call) ----
+      # Shared secret the caller (your website) must send in
+      # ``X-Demo-Api-Key``. Leaving it empty disables the endpoint (503).
+      DEMO_API_KEY: ${DEMO_API_KEY}
+      DEMO_AGENT_ID: ${DEMO_AGENT_ID}
+      DEMO_DDI_PHONE_NUMBER_ID: ${DEMO_DDI_PHONE_NUMBER_ID}
+      # "true" to bypass Ley 2300 *for the demo endpoint only*. The
+      # main campaign dispatcher keeps its own COMPLIANCE_BYPASS flag.
+      DEMO_ALLOW_OUT_OF_WINDOW: ${DEMO_ALLOW_OUT_OF_WINDOW}
+      DEMO_RATE_LIMIT_PER_HOUR_IP: ${DEMO_RATE_LIMIT_PER_HOUR_IP}
+      DEMO_RATE_LIMIT_PER_HOUR_KEY: ${DEMO_RATE_LIMIT_PER_HOUR_KEY}
+
+      # ---- ML scheduler ----
+      ML_MODEL_PATH: ${ML_MODEL_PATH}
+      ML_MIN_SAMPLES_FOR_RETRAIN: ${ML_MIN_SAMPLES_FOR_RETRAIN}
+
+      # ---- Auth (JWT) ----
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+      AUTH_ADMIN_USER: ${AUTH_ADMIN_USER}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD}
+      AUTH_JWT_EXPIRES_MIN: ${AUTH_JWT_EXPIRES_MIN}
+      # Brute-force throttle on /api/auth/login. SlowAPI format: N/second|minute|hour.
+      AUTH_LOGIN_RATE_LIMIT: ${AUTH_LOGIN_RATE_LIMIT}
+      # Opt-out flag (set to true in .env when slowapi decorator interferes
+      # with FastAPI body parsing; rate limit should then live at the proxy).
+      AUTH_DISABLE_RATE_LIMIT: ${AUTH_DISABLE_RATE_LIMIT}
+      # SSO dashboard NextVoice (GCP)
+      NEXTVOICE_JWT_SECRET: ${NEXTVOICE_JWT_SECRET}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN}
+
+      # ---- Observability (optional) ----
+      SENTRY_DSN: ${SENTRY_DSN}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE}
+      APP_VERSION: ${APP_VERSION}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      amd:
+        condition: service_healthy
+      # ASR is soft-dependency: the Dialer can still boot with the static
+      # rotator if ASR is down. We only wait for postgres/redis/amd to
+      # be healthy; ``service_started`` keeps startup fast without blocking
+      # on ASR's DB readiness (which requires the ``llamadas`` schema).
+      asr:
+        condition: service_started
+    networks:
+      - private
+      - public
+    logging: *default-logging
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=ia-calls-prod_public"
+      # HTTPS router.
+      - "traefik.http.routers.dialer-api.rule=Host(`api.${DOMAIN}`)"
+      - "traefik.http.routers.dialer-api.entrypoints=websecure"
+      - "traefik.http.routers.dialer-api.tls.certresolver=le"
+      - "traefik.http.services.dialer-api.loadbalancer.server.port=8080"
+      # Aggressive timeout for SSE/WebSocket-ish long polling.
+      - "traefik.http.middlewares.dialer-api-buffer.buffering.maxRequestBodyBytes=10485760"
+      # Security headers middleware (defined here because Traefik v3 only
+      # registers middlewares from labels on containers that own a router).
+      - "traefik.http.middlewares.security-headers.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.security-headers.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.security-headers.headers.stsPreload=true"
+      - "traefik.http.middlewares.security-headers.headers.forceSTSHeader=true"
+      - "traefik.http.middlewares.security-headers.headers.contentSecurityPolicy=frame-ancestors https://nextvoiceia.com https://*.nextvoiceia.com"
+      - "traefik.http.middlewares.security-headers.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.security-headers.headers.browserXssFilter=true"
+      - "traefik.http.middlewares.security-headers.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.middlewares.security-headers.headers.customResponseHeaders.Permissions-Policy=geolocation=(),microphone=(),camera=()"
+      # Apply both middlewares.
+      - "traefik.http.routers.dialer-api.middlewares=security-headers@docker,dialer-api-buffer"
+
+  # ==========================================================================
+  # WebApp — Next.js 14 standalone.
+  # ==========================================================================
+  webapp:
+    build:
+      context: ./WebApp
+      dockerfile: Dockerfile
+      args:
+        # Rewrites in next.config.mjs resolve the API by service name inside
+        # the compose network. Public browser calls are rewritten there too.
+        NEXT_PUBLIC_API_URL: https://api.${DOMAIN}
+    image: ia-calls/webapp:prod
+    container_name: ia-webapp
+    <<: *default-restart
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV}
+      NEXT_PUBLIC_AMD_ENABLED: ${NEXT_PUBLIC_AMD_ENABLED}
+      # ---- Server-side only (NOT exposed to the browser) ----
+      # Proxy for /api/demo/call: the Next.js server route injects the
+      # shared secret, so it never ships in the client bundle.
+      DEMO_API_KEY: ${DEMO_API_KEY}
+      # Internal URL for server-to-server calls (skips Traefik + TLS).
+      DIALER_API_INTERNAL_URL: ${DIALER_API_INTERNAL_URL}
+    depends_on:
+      dialer-api:
+        condition: service_started
+    networks:
+      - public
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=ia-calls-prod_public"
+      - "traefik.http.routers.webapp.rule=Host(`app.${DOMAIN}`) || Host(`${DOMAIN}`)"
+      - "traefik.http.routers.webapp.entrypoints=websecure"
+      - "traefik.http.routers.webapp.tls.certresolver=le"
+      - "traefik.http.services.webapp.loadbalancer.server.port=3000"
+      - "traefik.http.routers.webapp.middlewares=webapp-csp"
+      - "traefik.http.middlewares.webapp-csp.headers.contentSecurityPolicy=frame-ancestors https://nextvoiceia.com https://*.nextvoiceia.com"
+
+  # ==========================================================================
+  # Prometheus — metrics scraping.
+  # ==========================================================================
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: ia-prometheus
+    <<: *default-restart
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - private
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  # ==========================================================================
+  # Grafana — dashboards (auto-provisioned datasource + dashboards).
+  # ==========================================================================
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: ia-grafana
+    <<: *default-restart
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: ${GF_USERS_ALLOW_SIGN_UP}
+      GF_SERVER_ROOT_URL: ${GF_SERVER_ROOT_URL}
+      GF_ANALYTICS_REPORTING_ENABLED: ${GF_ANALYTICS_REPORTING_ENABLED}
+      GF_ANALYTICS_CHECK_FOR_UPDATES: ${GF_ANALYTICS_CHECK_FOR_UPDATES}
+      # ---- Hardening ----
+      GF_SECURITY_ALLOW_EMBEDDING: ${GF_SECURITY_ALLOW_EMBEDDING}
+      GF_SECURITY_COOKIE_SECURE: ${GF_SECURITY_COOKIE_SECURE}
+      GF_SECURITY_COOKIE_SAMESITE: ${GF_SECURITY_COOKIE_SAMESITE}
+      GF_SECURITY_DISABLE_GRAVATAR: ${GF_SECURITY_DISABLE_GRAVATAR}
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY: ${GF_SECURITY_STRICT_TRANSPORT_SECURITY}
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS: ${GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS}
+      GF_AUTH_ANONYMOUS_ENABLED: ${GF_AUTH_ANONYMOUS_ENABLED}
+      GF_AUTH_BASIC_ENABLED: ${GF_AUTH_BASIC_ENABLED}
+      GF_USERS_DEFAULT_THEME: ${GF_USERS_DEFAULT_THEME}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      - private
+      - public
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=ia-calls-prod_public"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN}`)"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls.certresolver=le"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+
+# ----------------------------------------------------------------------------
+#  Networks — two isolated bridges.
+#    * public   → Traefik + services that must be reachable from the proxy.
+#    * private  → backing stores (Postgres, Redis, AMD, Prometheus).
+# ----------------------------------------------------------------------------
+networks:
+  public:
+    driver: bridge
+  private:
+    driver: bridge
+    internal: false  # Services need egress for ElevenLabs / Let's Encrypt.
+
+# ----------------------------------------------------------------------------
+#  Volumes — all named so ``docker volume ls`` makes them obvious.
+# ----------------------------------------------------------------------------
+volumes:
+  traefik-acme:
+    driver: local
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local

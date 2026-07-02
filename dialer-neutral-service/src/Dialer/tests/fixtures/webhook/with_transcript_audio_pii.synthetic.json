@@ -1,0 +1,30 @@
+{
+  "test_only": true,
+  "event_type": "post_call_completed",
+  "event_id": "<TEST_ONLY_EVENT_WITH_BLOCKED_CONTENT>",
+  "idempotency_key": "webhook-rehearsal-content-001",
+  "status": "completed",
+  "provider_status_class": "2xx",
+  "call_completed": true,
+  "answered": true,
+  "duration_sec": 44,
+  "end_reason": "completed",
+  "transcript": "<TEST_ONLY_TRANSCRIPT_OMITTED>",
+  "audio_url": "<TEST_ONLY_AUDIO_REFERENCE>",
+  "audio": "<TEST_ONLY_AUDIO_BYTES_OMITTED>",
+  "summary": "<TEST_ONLY_SUMMARY_OMITTED>",
+  "analysis": {
+    "sentiment": "<TEST_ONLY_ANALYSIS_OMITTED>"
+  },
+  "raw_payload": {
+    "provider_debug": "<TEST_ONLY_RAW_PAYLOAD_OMITTED>"
+  },
+  "to_number": "<TEST_ONLY_PHONE_PLACEHOLDER>",
+  "from_number": "<TEST_ONLY_DDI_PLACEHOLDER>",
+  "ddi": "<TEST_ONLY_DDI_PLACEHOLDER>",
+  "agent_id": "<TEST_ONLY_AGENT_ID_PLACEHOLDER>",
+  "phone_number_id": "<TEST_ONLY_PHONE_NUMBER_ID_PLACEHOLDER>",
+  "provider_id": "<TEST_ONLY_PROVIDER_ID_PLACEHOLDER>",
+  "api_key": "<TEST_ONLY_API_KEY_PLACEHOLDER>",
+  "sip_password": "<TEST_ONLY_SIP_PASSWORD_PLACEHOLDER>"
+}

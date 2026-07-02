@@ -1,0 +1,35 @@
+FROM python:3.11-slim-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ libpq-dev curl git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+ENV PYTHONOPTIMIZE=2
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONASYNCIODEBUG=0
+ENV PYTHONPATH=/app
+
+# Non-root runtime. /app is owned by ``dialer`` so the process cannot write
+# over its own code if a vulnerability is exploited. uid 1001 is outside
+# the usual alpine/debian system range to avoid collisions on mounts.
+RUN groupadd --system --gid 1001 dialer \
+ && useradd  --system --uid 1001 --gid 1001 --home-dir /app --shell /usr/sbin/nologin dialer \
+ && chown -R dialer:dialer /app
+USER dialer
+
+EXPOSE 8080
+
+# ``--proxy-headers`` is critical behind Traefik so request.url.scheme
+# reflects the real HTTPS termination and secure cookies are set.
+CMD ["python", "-m", "uvicorn", "adapters.primary.api.app:app", \
+     "--host", "0.0.0.0", "--port", "8080", \
+     "--workers", "4", "--loop", "uvloop", \
+     "--proxy-headers", "--forwarded-allow-ips", "*", \
+     "--backlog", "2048"]

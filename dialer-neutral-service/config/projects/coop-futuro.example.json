@@ -1,0 +1,29 @@
+{
+  "tenant_ref": "coop-futuro",
+  "project_ref": "coop-futuro-contact-center",
+  "runtime_mode": "dry-run-only",
+  "provider_egress_enabled": false,
+  "live_dispatch_enabled": false,
+  "transfer_to_number_enabled": false,
+  "idempotency_store_mode": "memory",
+  "agent_ref": "alias:coop-futuro-main-agent",
+  "handoff_targets": [
+    {
+      "target_ref": "human-queue-coop-futuro",
+      "target_type": "human_queue",
+      "enabled": true
+    },
+    {
+      "target_ref": "routing-queue-coop-futuro",
+      "target_type": "routing_queue",
+      "enabled": true
+    }
+  ],
+  "provider_refs": {
+    "voice_provider": "secret-ref:coop-futuro/voice/provider",
+    "phone_resource": "secret-ref:coop-futuro/voice/phone-resource",
+    "webhook_signing": "secret-ref:coop-futuro/voice/webhook-signing",
+    "whatsapp_sender": "secret-ref:coop-futuro/whatsapp/sender",
+    "whatsapp_access_token": "secret-ref:coop-futuro/whatsapp/access-token"
+  }
+}

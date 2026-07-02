@@ -1,0 +1,18 @@
+{
+  "tenant_id": "tenant_sanitized",
+  "source": "hyperion",
+  "safe_contact_ref": "contact_ref_sandbox_001",
+  "consent": {
+    "granted": true
+  },
+  "consent_ref": "consent_ref_sandbox_001",
+  "idempotency_key": "hyperion-sandbox-key-001",
+  "agent_ref": "alias:staging-safe-agent",
+  "dynamic_variables": {
+    "first_name": "Cliente"
+  },
+  "metadata": {
+    "case_ref": "case_ref_sandbox_001",
+    "scenario": "staging_dry_run"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "dashboard": {
+    "title": "Dialer AI Dashboard",
+    "panels": [
+      {
+        "title": "Calls Initiated (Total)",
+        "type": "stat",
+        "targets": [{"expr": "dialer_calls_initiated_total"}],
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}
+      },
+      {
+        "title": "Calls Answered (Total)",
+        "type": "stat",
+        "targets": [{"expr": "dialer_calls_answered_total"}],
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}
+      },
+      {
+        "title": "Active Calls",
+        "type": "gauge",
+        "targets": [{"expr": "dialer_active_calls"}],
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0}
+      },
+      {
+        "title": "Current CPS",
+        "type": "gauge",
+        "targets": [{"expr": "dialer_current_cps"}],
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0}
+      },
+      {
+        "title": "Queue Depth",
+        "type": "timeseries",
+        "targets": [{"expr": "dialer_queue_depth"}],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}
+      },
+      {
+        "title": "Call Duration Distribution",
+        "type": "histogram",
+        "targets": [{"expr": "dialer_call_duration_seconds_bucket"}],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}
+      },
+      {
+        "title": "Circuit Breaker State",
+        "type": "stat",
+        "targets": [{"expr": "dialer_circuit_breaker_open"}],
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 12}
+      }
+    ]
+  }
+}

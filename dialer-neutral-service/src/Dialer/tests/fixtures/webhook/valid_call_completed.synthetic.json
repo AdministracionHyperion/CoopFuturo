@@ -1,0 +1,15 @@
+{
+  "test_only": true,
+  "event_type": "post_call_completed",
+  "event_id": "<TEST_ONLY_EVENT_COMPLETED>",
+  "idempotency_key": "webhook-rehearsal-completed-001",
+  "status": "completed",
+  "conversation_status": "completed",
+  "provider_status_class": "2xx",
+  "call_completed": true,
+  "answered": true,
+  "duration_sec": 31,
+  "end_reason": "completed",
+  "created_at": "2026-06-29T22:00:00Z",
+  "completed_at": "2026-06-29T22:00:31Z"
+}

@@ -1,0 +1,76 @@
+# ==============================================================================
+#  .dockerignore for the Dialer service.
+#
+#  Keeps the production image small and, more importantly, prevents sensitive
+#  development artefacts (env files, git history, credentials, local caches)
+#  from ending up inside the container. Rule of thumb: if it is not imported
+#  by adapters/primary/api/app.py or its transitive deps, it does not belong
+#  in the image.
+# ==============================================================================
+
+# --- Secrets and environment ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+
+# --- VCS ---
+.git
+.gitignore
+.gitattributes
+.github/
+
+# --- Python artefacts ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# --- IDE / editor ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# --- Tests and local tooling ---
+tests/
+pytest.ini
+pyproject.toml.local
+tox.ini
+
+# --- Docs and misc ---
+*.md
+!README.md
+docs/
+docker-compose*.yml
+Dockerfile*
+
+# --- One-off scripts (DO NOT ship the backfill/update/recreate helpers
+#     that talk to ElevenLabs; they contain operational logic, not
+#     code the API needs at runtime).
+scripts/
+
+# --- GUI / local-only code (Dialer runs headless in prod) ---
+adapters/primary/gui/
+
+# --- Infrastructure files the runtime doesn't need ---
+infrastructure/ml/datasets/
+infrastructure/ml/models/*.pkl.bak
+logs/
+*.log
