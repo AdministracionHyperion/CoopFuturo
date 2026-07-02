@@ -1,63 +1,311 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["public", "auth"]
 }
 
-model WhatsAppConfig {
-  id              Int      @id @default(1)
-  accessToken     String
-  phoneNumberId   String
-  businessAccountId String
-  verifyToken     String
-  updatedAt       DateTime @updatedAt
+/// Stub of Supabase Auth's users table — only the columns our app reads.
+/// Managed by GoTrue; never written to directly from this app.
+model users {
+  id                 String    @id @db.Uuid
+  email              String?   @db.VarChar(255)
+  encrypted_password String?   @db.VarChar(255)
+  email_confirmed_at DateTime? @db.Timestamptz(6)
+  created_at         DateTime? @db.Timestamptz(6)
+  updated_at         DateTime? @db.Timestamptz(6)
+  raw_app_meta_data  Json?
+  raw_user_meta_data Json?
+  profiles           profiles?
+
+  @@schema("auth")
 }
 
-model Template {
-  id          Int        @id @default(autoincrement())
-  name        String     @unique
-  content     String     @db.Text
-  language    String     @default("es")
-  status      String     @default("APPROVED") // APPROVED, PENDING, REJECTED
-  campaigns   Campaign[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+model campaigns {
+  id              BigInt          @id @default(autoincrement())
+  name            String
+  flow            campaign_flow   @default(A)
+  template_id     BigInt?
+  agent_id        String?
+  phone_number_id String?
+  status          campaign_status @default(draft)
+  created_by      String?         @db.Uuid
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
+  profiles        profiles?       @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  templates       templates?      @relation(fields: [template_id], references: [id], onUpdate: NoAction)
+  leads           leads[]
+
+  @@index([flow])
+  @@index([status])
+  @@schema("public")
 }
 
-model Campaign {
-  id            Int      @id @default(autoincrement())
-  name          String
-  templateId    Int
-  template      Template @relation(fields: [templateId], references: [id])
-  agentId       String
-  phoneNumberId String
-  status        String   @default("DRAFT") // DRAFT, RUNNING, COMPLETED
-  leads         Lead[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+model lead_attachments {
+  id           BigInt          @id @default(autoincrement())
+  lead_id      BigInt
+  kind         attachment_kind @default(receipt)
+  storage_path String
+  file_name    String?
+  mime_type    String?
+  size_bytes   BigInt?
+  uploaded_by  String?         @db.Uuid
+  created_at   DateTime        @default(now()) @db.Timestamptz(6)
+  leads        leads           @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles     profiles?       @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
+
+  @@index([lead_id], map: "lead_attachments_lead_idx")
+  @@schema("public")
 }
 
-model Lead {
-  id          Int      @id @default(autoincrement())
-  name        String
-  phone       String
-  campaignId  Int
-  campaign    Campaign @relation(fields: [campaignId], references: [id])
-  status      String   @default("PENDING") // PENDING, CALLED, MSG_SENT, FAILED
-  messages    Message[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model lead_events {
+  id          BigInt          @id @default(autoincrement())
+  lead_id     BigInt
+  event_type  lead_event_type
+  from_status lead_status?
+  to_status   lead_status?
+  actor_id    String?         @db.Uuid
+  payload     Json            @default("{}")
+  created_at  DateTime        @default(now()) @db.Timestamptz(6)
+  profiles    profiles?       @relation(fields: [actor_id], references: [id], onUpdate: NoAction)
+  leads       leads           @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([lead_id, created_at(sort: Desc)], map: "lead_events_lead_idx")
+  @@index([event_type, created_at(sort: Desc)], map: "lead_events_type_idx")
+  @@schema("public")
 }
 
-model Message {
-  id        Int      @id @default(autoincrement())
-  leadId    Int?
-  lead      Lead?    @relation(fields: [leadId], references: [id])
-  phone     String
-  text      String   @db.Text
-  direction String   // OUTBOUND, INBOUND
-  status    String   // SENT, DELIVERED, READ, RECEIVED
-  createdAt DateTime @default(now())
+model lead_notes {
+  id         BigInt   @id @default(autoincrement())
+  lead_id    BigInt
+  author_id  String   @db.Uuid
+  body       String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  profiles   profiles @relation(fields: [author_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  leads      leads    @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([lead_id, created_at(sort: Desc)], map: "lead_notes_lead_idx")
+  @@schema("public")
+}
+
+model leads {
+  id                         BigInt             @id @default(autoincrement())
+  campaign_id                BigInt?
+  external_id                String?
+  name                       String
+  phone                      String
+  phone_normalized           String?            @default(dbgenerated("regexp_replace(phone, '[^0-9+]'::text, ''::text, 'g'::text)"))
+  flow                       campaign_flow      @default(A)
+  status                     lead_status        @default(nuevo)
+  cupo_preaprobado           Decimal?           @db.Decimal(14, 2)
+  universidad                String?
+  programa                   String?
+  quiere_continuar           Boolean?
+  elevenlabs_conversation_id String?
+  assigned_advisor_id        String?            @db.Uuid
+  taken_at                   DateTime?          @db.Timestamptz(6)
+  closed_at                  DateTime?          @db.Timestamptz(6)
+  close_result               lead_result?
+  close_reason               String?
+  last_message_preview       String?
+  last_message_at            DateTime?          @db.Timestamptz(6)
+  unread_count               Int                @default(0)
+  metadata                   Json               @default("{}")
+  created_at                 DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime           @default(now()) @db.Timestamptz(6)
+  lead_attachments           lead_attachments[]
+  lead_events                lead_events[]
+  lead_notes                 lead_notes[]
+  profiles                   profiles?          @relation(fields: [assigned_advisor_id], references: [id], onUpdate: NoAction)
+  campaigns                  campaigns?         @relation(fields: [campaign_id], references: [id], onUpdate: NoAction)
+  messages                   messages[]
+
+  @@unique([campaign_id, phone_normalized], map: "leads_phone_campaign_unique")
+  @@index([assigned_advisor_id], map: "leads_assigned_advisor_idx")
+  @@index([flow])
+  @@index([status, taken_at], map: "leads_hot_queue_idx", where: raw("((status = ANY (ARRAY['caliente'::lead_status, 'respondio'::lead_status, 'en_gestion'::lead_status])) AND (assigned_advisor_id IS NULL))"))
+  @@index([phone_normalized], map: "leads_phone_idx")
+  @@index([status])
+  @@schema("public")
+}
+
+model messages {
+  id                  BigInt                  @id @default(autoincrement())
+  lead_id             BigInt?
+  phone               String
+  direction           message_direction
+  body                String
+  media_url           String?
+  provider_message_id String?
+  status              message_delivery_status @default(pending)
+  sent_by             String?                 @db.Uuid
+  created_at          DateTime                @default(now()) @db.Timestamptz(6)
+  leads               leads?                  @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles            profiles?               @relation(fields: [sent_by], references: [id], onUpdate: NoAction)
+
+  @@index([lead_id, created_at], map: "messages_lead_idx")
+  @@index([phone, created_at(sort: Desc)], map: "messages_phone_idx")
+  @@schema("public")
+}
+
+model profiles {
+  id               String             @id @db.Uuid
+  email            String
+  full_name        String             @default("")
+  role             user_role          @default(advisor)
+  is_active        Boolean            @default(true)
+  avatar_url       String?
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  campaigns        campaigns[]
+  lead_attachments lead_attachments[]
+  lead_events      lead_events[]
+  lead_notes       lead_notes[]
+  leads            leads[]
+  messages         messages[]
+  users            users              @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([email])
+  @@index([role])
+  @@schema("public")
+}
+
+model templates {
+  id               BigInt          @id @default(autoincrement())
+  name             String          @unique
+  content          String
+  language         String          @default("es")
+  status           template_status @default(pending)
+  meta_template_id String?
+  created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime        @default(now()) @db.Timestamptz(6)
+  campaigns        campaigns[]
+
+  @@schema("public")
+}
+
+model webhook_idempotency {
+  id              BigInt   @id @default(autoincrement())
+  source          String
+  idempotency_key String
+  payload_hash    String?
+  response        Json?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([source, idempotency_key])
+  @@schema("public")
+}
+
+model whatsapp_config {
+  id                   Int      @id @default(1)
+  access_token         String
+  phone_number_id      String
+  business_account_id  String
+  verify_token         String
+  display_phone_number String?
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+enum attachment_kind {
+  receipt
+  document
+  image
+  other
+
+  @@schema("public")
+}
+
+enum campaign_flow {
+  A
+  B
+
+  @@schema("public")
+}
+
+enum campaign_status {
+  draft
+  running
+  completed
+  paused
+
+  @@schema("public")
+}
+
+enum lead_event_type {
+  lead_created
+  call_started
+  call_completed
+  intention_positive
+  whatsapp_sent
+  whatsapp_received
+  attachment_received
+  handoff_requested
+  lead_taken
+  status_changed
+  note_added
+  closed_won
+  closed_lost
+  system
+
+  @@schema("public")
+}
+
+enum lead_result {
+  ganado
+  perdido
+
+  @@schema("public")
+}
+
+enum lead_status {
+  nuevo
+  llamado
+  interesado
+  whatsapp_enviado
+  respondio
+  caliente
+  en_gestion
+  ganado
+  perdido
+
+  @@schema("public")
+}
+
+enum message_delivery_status {
+  pending
+  sent
+  delivered
+  read
+  received
+  failed
+  blocked
+
+  @@schema("public")
+}
+
+enum message_direction {
+  inbound
+  outbound
+
+  @@schema("public")
+}
+
+enum template_status {
+  approved
+  pending
+  rejected
+
+  @@schema("public")
+}
+
+enum user_role {
+  advisor
+  admin
+
+  @@schema("public")
 }

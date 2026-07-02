@@ -11,13 +11,13 @@ export type WhatsAppConfigData = {
 
 export async function getWhatsAppConfig(): Promise<WhatsAppConfigData | null> {
   try {
-    const config = await prisma.whatsAppConfig.findFirst({ orderBy: { id: 'asc' } });
-    if (config?.accessToken && config?.phoneNumberId) {
+    const config = await prisma.whatsapp_config.findFirst({ orderBy: { id: 'asc' } });
+    if (config?.access_token && config?.phone_number_id) {
       return {
-        accessToken: config.accessToken,
-        phoneNumberId: config.phoneNumberId,
-        businessAccountId: config.businessAccountId,
-        verifyToken: config.verifyToken,
+        accessToken: config.access_token,
+        phoneNumberId: config.phone_number_id,
+        businessAccountId: config.business_account_id,
+        verifyToken: config.verify_token,
       };
     }
   } catch {
@@ -159,8 +159,8 @@ export async function checkWhatsAppStatus() {
 
   let source = 'env';
   try {
-    const dbConfig = await prisma.whatsAppConfig.findFirst({ orderBy: { id: 'asc' } });
-    if (dbConfig?.accessToken && dbConfig?.phoneNumberId) source = 'database';
+    const dbConfig = await prisma.whatsapp_config.findFirst({ orderBy: { id: 'asc' } });
+    if (dbConfig?.access_token && dbConfig?.phone_number_id) source = 'database';
   } catch {
     source = 'env';
   }

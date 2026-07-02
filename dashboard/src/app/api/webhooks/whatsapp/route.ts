@@ -28,18 +28,18 @@ export async function POST(req: Request) {
           const phone = normalizePhone(msg.from);
           const text = msg.text.body;
 
-          const lead = await prisma.lead.findFirst({
+          const lead = await prisma.leads.findFirst({
             where: { phone: { contains: phone.slice(-10) } },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { created_at: 'desc' },
           });
 
-          await prisma.message.create({
+          await prisma.messages.create({
             data: {
               phone,
-              text,
-              direction: 'INBOUND',
-              status: 'RECEIVED',
-              leadId: lead?.id,
+              body: text,
+              direction: 'inbound',
+              status: 'received',
+              lead_id: lead?.id,
             },
           });
         }

@@ -1,0 +1,28 @@
+.card {
+  position: relative;
+  border-radius: var(--dash-radius-lg, 20px);
+  background: var(--dash-glass, rgba(255, 255, 255, 0.78));
+  border: 1px solid var(--dash-glass-border, rgba(255, 255, 255, 0.6));
+  box-shadow: var(--dash-shadow-lg, 0 20px 60px -15px rgba(39, 63, 43, 0.25));
+  backdrop-filter: blur(14px);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.card:hover .glow {
+  opacity: 1;
+}
+
+.content {
+  position: relative;
+  transform: translateZ(24px);
+}

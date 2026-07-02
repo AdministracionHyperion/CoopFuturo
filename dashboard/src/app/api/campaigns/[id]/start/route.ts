@@ -12,11 +12,11 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const campaignId = parseInt(id, 10);
+    const campaignId = BigInt(id);
 
-    const campaign = await prisma.campaign.findUnique({
+    const campaign = await prisma.campaigns.findUnique({
       where: { id: campaignId },
-      include: { leads: { where: { status: 'PENDING' } } },
+      include: { leads: { where: { status: 'nuevo' } } },
     });
 
     if (!campaign) {
@@ -38,7 +38,7 @@ export async function POST(
       );
     }
 
-    if (!campaign.phoneNumberId) {
+    if (!campaign.phone_number_id) {
       return NextResponse.json(
         { error: 'La campana no tiene numero de origen configurado' },
         { status: 400 }
@@ -46,16 +46,16 @@ export async function POST(
     }
 
     const configuredAgentId = getConfiguredCoopFuturoAgentId();
-    if (!configuredAgentId || campaign.agentId !== configuredAgentId) {
+    if (!configuredAgentId || campaign.agent_id !== configuredAgentId) {
       return NextResponse.json(
         { error: 'Solo se pueden iniciar campanas del agente CoopFuturo' },
         { status: 400 }
       );
     }
 
-    await prisma.campaign.update({
+    await prisma.campaigns.update({
       where: { id: campaignId },
-      data: { status: 'RUNNING' },
+      data: { status: 'running' },
     });
 
     const results: Array<{
@@ -69,47 +69,47 @@ export async function POST(
     for (const lead of campaign.leads) {
       try {
         await initiateOutboundCall(
-          campaign.agentId,
+          campaign.agent_id,
           lead.phone,
-          campaign.phoneNumberId,
+          campaign.phone_number_id,
           lead.name
         );
-        await prisma.lead.update({
+        await prisma.leads.update({
           where: { id: lead.id },
-          data: { status: 'CALLED' },
+          data: { status: 'llamado' },
         });
         results.push({
-          leadId: lead.id,
+          leadId: Number(lead.id),
           name: lead.name,
           phoneRef: maskPhone(lead.phone),
-          status: 'CALLED',
+          status: 'llamado',
         });
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'Error desconocido';
-        await prisma.lead.update({
+        await prisma.leads.update({
           where: { id: lead.id },
-          data: { status: 'FAILED' },
+          data: { status: 'perdido' },
         });
         results.push({
-          leadId: lead.id,
+          leadId: Number(lead.id),
           name: lead.name,
           phoneRef: maskPhone(lead.phone),
-          status: 'FAILED',
+          status: 'perdido',
           error: errorMsg,
         });
       }
     }
 
-    const hasSuccess = results.some((r) => r.status === 'CALLED');
+    const hasSuccess = results.some((r) => r.status === 'llamado');
 
-    await prisma.campaign.update({
+    await prisma.campaigns.update({
       where: { id: campaignId },
-      data: { status: hasSuccess ? 'RUNNING' : 'DRAFT' },
+      data: { status: hasSuccess ? 'running' : 'draft' },
     });
 
     return NextResponse.json({
       success: true,
-      campaignId,
+      campaignId: Number(campaignId),
       processed: results.length,
       results,
     });

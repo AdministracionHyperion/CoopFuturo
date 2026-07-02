@@ -27,12 +27,12 @@ export async function POST(req: Request) {
     const sheet = workbook.Sheets[sheetName];
     const rows = xlsx.utils.sheet_to_json<{ Nombre: string; Telefono: string }>(sheet);
 
-    const campaign = await prisma.campaign.create({
+    const campaign = await prisma.campaigns.create({
       data: {
         name,
-        templateId: parseInt(templateId, 10),
-        agentId,
-        phoneNumberId,
+        template_id: BigInt(templateId),
+        agent_id: agentId,
+        phone_number_id: phoneNumberId,
       },
     });
 
@@ -40,16 +40,16 @@ export async function POST(req: Request) {
       .map((row) => ({
         name: row.Nombre || 'Desconocido',
         phone: String(row.Telefono || ''),
-        campaignId: campaign.id,
+        campaign_id: campaign.id,
       }))
       .filter((l) => l.phone.trim() !== '');
 
     if (leadsData.length > 0) {
-      await prisma.lead.createMany({ data: leadsData });
+      await prisma.leads.createMany({ data: leadsData });
     }
 
     return NextResponse.json(
-      { success: true, campaignId: campaign.id, leadsCount: leadsData.length },
+      { success: true, campaignId: Number(campaign.id), leadsCount: leadsData.length },
       { status: 201 }
     );
   } catch (error) {

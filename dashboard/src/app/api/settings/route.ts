@@ -10,7 +10,7 @@ type SettingsBody = {
 
 export async function GET() {
   try {
-    const config = await prisma.whatsAppConfig.findFirst({
+    const config = await prisma.whatsapp_config.findFirst({
       orderBy: { id: 'asc' },
     });
     return NextResponse.json({ config: sanitizeConfig(config) });
@@ -23,20 +23,20 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as SettingsBody;
-    const existingConfig = await prisma.whatsAppConfig.findFirst();
+    const existingConfig = await prisma.whatsapp_config.findFirst();
 
-    const accessToken = clean(body.accessToken) || existingConfig?.accessToken || '';
-    const phoneNumberId = clean(body.phoneNumberId);
-    const businessAccountId = clean(body.businessAccountId);
-    const verifyToken = clean(body.verifyToken) || existingConfig?.verifyToken || '';
+    const access_token = clean(body.accessToken) || existingConfig?.access_token || '';
+    const phone_number_id = clean(body.phoneNumberId);
+    const business_account_id = clean(body.businessAccountId);
+    const verify_token = clean(body.verifyToken) || existingConfig?.verify_token || '';
 
     const saved = existingConfig
-      ? await prisma.whatsAppConfig.update({
+      ? await prisma.whatsapp_config.update({
           where: { id: existingConfig.id },
-          data: { accessToken, phoneNumberId, businessAccountId, verifyToken },
+          data: { access_token, phone_number_id, business_account_id, verify_token },
         })
-      : await prisma.whatsAppConfig.create({
-          data: { accessToken, phoneNumberId, businessAccountId, verifyToken },
+      : await prisma.whatsapp_config.create({
+          data: { access_token, phone_number_id, business_account_id, verify_token },
         });
 
     return NextResponse.json(
@@ -56,18 +56,18 @@ function clean(value: unknown): string {
 function sanitizeConfig(config: unknown) {
   if (!config || typeof config !== 'object') return {};
   const item = config as {
-    phoneNumberId?: string;
-    businessAccountId?: string;
-    verifyToken?: string;
-    accessToken?: string;
-    updatedAt?: Date;
+    phone_number_id?: string;
+    business_account_id?: string;
+    verify_token?: string;
+    access_token?: string;
+    updated_at?: Date;
   };
 
   return {
-    phoneNumberId: item.phoneNumberId || '',
-    businessAccountId: item.businessAccountId || '',
-    accessTokenConfigured: Boolean(item.accessToken),
-    verifyTokenConfigured: Boolean(item.verifyToken),
-    updatedAt: item.updatedAt,
+    phoneNumberId: item.phone_number_id || '',
+    businessAccountId: item.business_account_id || '',
+    accessTokenConfigured: Boolean(item.access_token),
+    verifyTokenConfigured: Boolean(item.verify_token),
+    updatedAt: item.updated_at,
   };
 }
