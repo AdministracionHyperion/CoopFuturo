@@ -1,0 +1,15 @@
+:80 {
+  encode gzip
+
+  handle_path /dialer/* {
+    reverse_proxy dialer:8000
+  }
+
+  handle_path /whatsapp-rpa/* {
+    reverse_proxy whatsapp-rpa:8100
+  }
+
+  handle {
+    reverse_proxy dashboard:3000
+  }
+}

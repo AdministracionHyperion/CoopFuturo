@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+
+# Build output
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local/private state
+.env
+.env.*
+!.env.example
+!.env.*.example
+.local/
+*.private.*
+*.secret.*
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

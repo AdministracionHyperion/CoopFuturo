@@ -1,0 +1,83 @@
+name: coopfuturo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: coopfuturo
+      POSTGRES_USER: coop
+      POSTGRES_PASSWORD: coop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coop -d coopfuturo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: apps/dashboard/Dockerfile
+    env_file:
+      - ./env/.env.example
+    environment:
+      DATABASE_URL: postgresql://coop:coop@postgres:5432/coopfuturo
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  dialer:
+    build:
+      context: ..
+      dockerfile: services/dialer/Dockerfile
+    env_file:
+      - ./env/.env.example
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  whatsapp-rpa:
+    build:
+      context: ..
+      dockerfile: services/whatsapp-rpa/Dockerfile
+    env_file:
+      - ./env/.env.example
+    ports:
+      - "8100:8100"
+
+  caddy:
+    image: caddy:2.8-alpine
+    depends_on:
+      - dashboard
+      - dialer
+      - whatsapp-rpa
+    ports:
+      - "8080:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+
+volumes:
+  postgres_data:
