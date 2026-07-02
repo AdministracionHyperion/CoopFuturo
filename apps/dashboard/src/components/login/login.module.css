@@ -377,7 +377,7 @@
 
 .card {
   width: 100%;
-  max-width: 420px;
+  max-width: 520px;
   padding: 2.25rem 2rem 2rem;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -460,6 +460,54 @@
   gap: 1.25rem;
 }
 
+.roleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+}
+
+.roleOption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 112px;
+  padding: 0.8rem;
+  border: 1px solid rgba(192, 216, 196, 0.9);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.74);
+  color: var(--coop-title);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.roleOption:hover {
+  border-color: rgba(46, 107, 56, 0.45);
+  background: #fff;
+}
+
+.roleOptionActive {
+  border-color: var(--coop-green);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(46, 107, 56, 0.1);
+}
+
+.roleLabel {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.roleDescription {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(20, 25, 21, 0.56);
+}
+
 .authError {
   margin: 0;
   padding: 0.65rem 0.75rem;
@@ -535,6 +583,12 @@
   color: #055a8f;
 }
 
+.demoHint {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--coop-blue);
+}
+
 .submit {
   margin-top: 0.35rem;
   width: 100%;
@@ -591,6 +645,14 @@
 }
 
 @media (max-width: 480px) {
+  .roleGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .roleOption {
+    min-height: auto;
+  }
+
   .card {
     padding: 1.75rem 1.35rem 1.5rem;
     border-radius: 16px;

@@ -14,6 +14,17 @@ docs                    Architecture, security, and pilot runbooks
 scripts                 Repo hygiene tooling
 ```
 
+## Current dashboard entrypoints
+
+The current demo login exposes only two user-facing profiles:
+
+- `Direccion`: leadership dashboard at `/dashboard/embudo`.
+- `Asesor`: adviser CRM at `/crm`.
+
+The old operations screens under `/metrics`, `/campaigns`, `/chat`, `/templates`, and `/settings` are legacy reference screens. They are intentionally hidden from the login and should not be treated as an active user module unless the team explicitly reactivates or rebuilds that workflow.
+
+See `docs/legacy-operaciones.md` for the deprecation note.
+
 ## Safety model
 
 This repository is public. It must not contain provider credentials, raw DDI inventories, customer data, local session files, `.env` files, or provider account identifiers.

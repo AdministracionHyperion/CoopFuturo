@@ -6,9 +6,35 @@ import { useRouter } from 'next/navigation';
 import { LoginBackground } from './LoginBackground';
 import styles from './login.module.css';
 
+type DemoAccess = {
+  id: 'direccion' | 'asesor';
+  label: string;
+  email: string;
+  route: string;
+  description: string;
+};
+
+const demoAccess: DemoAccess[] = [
+  {
+    id: 'direccion',
+    label: 'Direccion',
+    email: 'direccion@coopfuturo.com',
+    route: '/dashboard/embudo',
+    description: 'Indicadores, embudo, llamadas, asesores y ROI.',
+  },
+  {
+    id: 'asesor',
+    label: 'Asesor',
+    email: 'asesor@coopfuturo.com',
+    route: '/crm',
+    description: 'Bandeja, clientes asignados y conversaciones.',
+  },
+];
+
 export function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [selectedAccess, setSelectedAccess] = useState<DemoAccess>(demoAccess[0]!);
+  const [email, setEmail] = useState(demoAccess[0]!.email);
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -16,9 +42,15 @@ export function LoginPage() {
     event.preventDefault();
     setIsSubmitting(true);
     window.setTimeout(() => {
+      window.localStorage.setItem('pulso-demo-role', selectedAccess.id);
       setIsSubmitting(false);
-      router.push('/crm');
+      router.push(selectedAccess.route);
     }, 600);
+  };
+
+  const handleAccessChange = (access: DemoAccess) => {
+    setSelectedAccess(access);
+    setEmail(access.email);
   };
 
   return (
@@ -38,18 +70,35 @@ export function LoginPage() {
             />
             <div className={styles.headerText}>
               <p className={styles.brand}>CoopFuturo</p>
-              <h1 className={styles.title}>Iniciar sesión</h1>
+              <h1 className={styles.title}>Iniciar sesion</h1>
             </div>
           </header>
 
           <p className={styles.subtitle}>
-            Accede al CRM de asesores o al panel administrativo con tu cuenta corporativa.
+            Entra a PULSO con un perfil demo para revisar el panel que corresponde a cada usuario.
           </p>
+
+          <div className={styles.roleGrid} role="group" aria-label="Perfil demo">
+            {demoAccess.map((access) => {
+              const active = selectedAccess.id === access.id;
+              return (
+                <button
+                  key={access.id}
+                  type="button"
+                  className={`${styles.roleOption} ${active ? styles.roleOptionActive : ''}`}
+                  onClick={() => handleAccessChange(access)}
+                >
+                  <span className={styles.roleLabel}>{access.label}</span>
+                  <span className={styles.roleDescription}>{access.description}</span>
+                </button>
+              );
+            })}
+          </div>
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="email">
-                Correo electrónico
+                Correo electronico
               </label>
               <input
                 id="email"
@@ -67,11 +116,9 @@ export function LoginPage() {
             <div className={styles.field}>
               <div className={styles.labelRow}>
                 <label className={styles.label} htmlFor="password">
-                  Contraseña
+                  Contrasena
                 </label>
-                <button type="button" className={styles.linkMuted}>
-                  ¿Olvidaste tu contraseña?
-                </button>
+                <span className={styles.demoHint}>Demo local: cualquier valor</span>
               </div>
               <input
                 id="password"
@@ -79,7 +126,7 @@ export function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 className={styles.input}
-                placeholder="••••••••"
+                placeholder="********"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -87,13 +134,13 @@ export function LoginPage() {
             </div>
 
             <button type="submit" className={styles.submit} disabled={isSubmitting}>
-              {isSubmitting ? 'Ingresando…' : 'Ingresar'}
+              {isSubmitting ? 'Ingresando...' : `Ingresar como ${selectedAccess.label}`}
             </button>
           </form>
 
           <footer className={styles.footer}>
             <span className={styles.footerDot} aria-hidden />
-            Plataforma segura · Uso autorizado
+            Plataforma segura / Uso autorizado
           </footer>
         </div>
       </main>
