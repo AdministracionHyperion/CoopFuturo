@@ -1,0 +1,16 @@
+:root {
+  --coop-green: #2e6b38;
+  --coop-green-hover: #4c9959;
+  --coop-green-dark: #273f2b;
+  --coop-green-light: #c0d8c4;
+  --coop-bg-soft: #eef6f0;
+  --coop-bg-panel: #f7fbf8;
+  --coop-title: #141915;
+  --coop-white: #ffffff;
+  --coop-blue: #066aab;
+  --coop-whatsapp: #49e670;
+  --coop-phone: #03e78b;
+  --coop-border: rgba(192, 216, 196, 0.75);
+  --coop-shadow: 0 8px 30px rgba(39, 63, 43, 0.08);
+  --coop-sidebar-width: 260px;
+}

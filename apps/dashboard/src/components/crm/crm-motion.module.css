@@ -1,0 +1,473 @@
+/* Entrada de módulos CRM — “construcción” progresiva */
+
+@keyframes crmBuildIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes crmSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes crmSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes crmPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes crmRevealWidth {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes crmTopbarIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes crmBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.page {
+  min-height: 0;
+}
+
+.pageFullBleed {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.pageInner {
+  min-height: 0;
+}
+
+.pageInnerFullBleed {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.page:not(.pageActive) .build,
+.page:not(.pageActive) .stagger > *,
+.page:not(.pageActive) .cardCascade > *,
+.page:not(.pageActive) .bubbleCascade > * {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.pageActive .build {
+  animation: crmBuildIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--crm-delay, 0s);
+}
+
+.pageActive .buildRight {
+  animation: crmSlideInRight 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--crm-delay, 0.1s);
+}
+
+.pageActive .buildLeft {
+  animation: crmSlideInLeft 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--crm-delay, 0.06s);
+}
+
+.pageActive .stagger > * {
+  animation: crmBuildIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .stagger > *:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.pageActive .stagger > *:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.pageActive .stagger > *:nth-child(3) {
+  animation-delay: 0.19s;
+}
+.pageActive .stagger > *:nth-child(4) {
+  animation-delay: 0.26s;
+}
+.pageActive .stagger > *:nth-child(5) {
+  animation-delay: 0.33s;
+}
+.pageActive .stagger > *:nth-child(6) {
+  animation-delay: 0.4s;
+}
+
+
+@keyframes crmAnimSearch {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimChip {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimCard {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimCta {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(14px);
+  }
+  65% {
+    transform: scale(1.04) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimProfileRow {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimSend {
+  from {
+    opacity: 0;
+    transform: scale(0.45) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes crmAnimThread {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page:not(.pageActive) .animSearch,
+.page:not(.pageActive) .filterStagger > *,
+.page:not(.pageActive) .profileStagger > *,
+.page:not(.pageActive) .animCta,
+.page:not(.pageActive) .animSend,
+.page:not(.pageActive) .threadCascade > * {
+  opacity: 0;
+}
+
+.pageActive .animSearch {
+  animation: crmAnimSearch 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.pageActive .filterStagger > * {
+  animation: crmAnimChip 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+
+.pageActive .filterStagger > *:nth-child(1) {
+  animation-delay: 0.14s;
+}
+.pageActive .filterStagger > *:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.pageActive .filterStagger > *:nth-child(3) {
+  animation-delay: 0.26s;
+}
+.pageActive .filterStagger > *:nth-child(4) {
+  animation-delay: 0.32s;
+}
+
+.pageActive .profileStagger > * {
+  animation: crmAnimProfileRow 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .profileStagger > *:nth-child(1) {
+  animation-delay: 0.28s;
+}
+.pageActive .profileStagger > *:nth-child(2) {
+  animation-delay: 0.34s;
+}
+.pageActive .profileStagger > *:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.pageActive .profileStagger > *:nth-child(4) {
+  animation-delay: 0.46s;
+}
+.pageActive .profileStagger > *:nth-child(5) {
+  animation-delay: 0.52s;
+}
+
+.pageActive .animCta {
+  animation: crmAnimCta 0.58s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .animCtaDelay {
+  animation-delay: 0.42s;
+}
+
+.pageActive .animSend {
+  animation: crmAnimSend 0.5s cubic-bezier(0.34, 1.35, 0.64, 1) 0.48s both;
+}
+
+.pageActive .threadCascade > * {
+  animation: crmAnimThread 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .threadCascade > *:nth-child(1) {
+  animation-delay: 0.2s;
+}
+.pageActive .threadCascade > *:nth-child(2) {
+  animation-delay: 0.26s;
+}
+.pageActive .threadCascade > *:nth-child(3) {
+  animation-delay: 0.32s;
+}
+.pageActive .threadCascade > *:nth-child(4) {
+  animation-delay: 0.38s;
+}
+.pageActive .threadCascade > *:nth-child(5) {
+  animation-delay: 0.44s;
+}
+.pageActive .threadCascade > *:nth-child(n + 6) {
+  animation-delay: 0.5s;
+}
+
+.pageActive .cardCascade > * {
+  animation: crmAnimCard 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .cardCascade > *:nth-child(1) {
+  animation-delay: 0.22s;
+}
+.pageActive .cardCascade > *:nth-child(2) {
+  animation-delay: 0.28s;
+}
+.pageActive .cardCascade > *:nth-child(3) {
+  animation-delay: 0.34s;
+}
+.pageActive .cardCascade > *:nth-child(4) {
+  animation-delay: 0.4s;
+}
+.pageActive .cardCascade > *:nth-child(5) {
+  animation-delay: 0.46s;
+}
+.pageActive .cardCascade > *:nth-child(6) {
+  animation-delay: 0.52s;
+}
+.pageActive .cardCascade > *:nth-child(7) {
+  animation-delay: 0.58s;
+}
+.pageActive .cardCascade > *:nth-child(8) {
+  animation-delay: 0.64s;
+}
+.pageActive .cardCascade > *:nth-child(n + 9) {
+  animation-delay: 0.7s;
+}
+
+.pageActive .bubbleCascade > * {
+  animation: crmBubbleIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pageActive .bubbleCascade > *:nth-child(1) {
+  animation-delay: 0.35s;
+}
+.pageActive .bubbleCascade > *:nth-child(2) {
+  animation-delay: 0.42s;
+}
+.pageActive .bubbleCascade > *:nth-child(3) {
+  animation-delay: 0.49s;
+}
+.pageActive .bubbleCascade > *:nth-child(4) {
+  animation-delay: 0.56s;
+}
+.pageActive .bubbleCascade > *:nth-child(5) {
+  animation-delay: 0.63s;
+}
+.pageActive .bubbleCascade > *:nth-child(6) {
+  animation-delay: 0.7s;
+}
+.pageActive .bubbleCascade > *:nth-child(n + 7) {
+  animation-delay: 0.77s;
+}
+
+/* Shell (sidebar + topbar) */
+.shellSidebar {
+  animation: crmSlideInLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shellBrand {
+  animation: crmBuildIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.shellNavItem {
+  animation: crmSlideInLeft 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shellNavItem:nth-child(1) {
+  animation-delay: 0.14s;
+}
+.shellNavItem:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.shellNavItem:nth-child(3) {
+  animation-delay: 0.26s;
+}
+
+.shellFooter {
+  animation: crmBuildIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.topbarEnter {
+  animation: crmTopbarIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.topbarTitlePop {
+  animation: crmPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.mainReveal {
+  animation: crmRevealWidth 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.contentFlash {
+  animation: crmContentFlash 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes crmContentFlash {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.navLinkReplay {
+  animation: crmPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pageActive .heroStatNumber {
+  animation: crmPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageActive .build,
+  .pageActive .buildRight,
+  .pageActive .buildLeft,
+  .pageActive .stagger > *,
+  .pageActive .cardCascade > *,
+  .pageActive .bubbleCascade > *,
+  .pageActive .animSearch,
+  .pageActive .filterStagger > *,
+  .pageActive .profileStagger > *,
+  .pageActive .animCta,
+  .pageActive .animSend,
+  .pageActive .threadCascade > *,
+  .pageActive .heroStatNumber,
+  .shellSidebar,
+  .shellBrand,
+  .shellNavItem,
+  .shellFooter,
+  .topbarEnter,
+  .topbarTitlePop,
+  .mainReveal,
+  .contentFlash,
+  .navLinkReplay {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+
+  .page:not(.pageActive) .build,
+  .page:not(.pageActive) .stagger > *,
+  .page:not(.pageActive) .cardCascade > *,
+  .page:not(.pageActive) .bubbleCascade > * {
+    opacity: 1;
+  }
+}
