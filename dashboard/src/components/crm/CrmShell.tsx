@@ -3,7 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { CrmMotionProvider, useCrmMotionRun } from '@/components/crm/CrmMotionProvider';
+import { CrmRouteEnter } from '@/components/crm/CrmRouteEnter';
+import motion from '@/components/crm/crm-motion.module.css';
 import styles from './crm-shell.module.css';
 
 type NavItem = {
@@ -25,8 +28,8 @@ const navItems: NavItem[] = [
     ),
   },
   {
-    href: '/crm/leads',
-    label: 'Mis leads',
+    href: '/crm/clientes',
+    label: 'Mis clientes',
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -47,19 +50,43 @@ const navItems: NavItem[] = [
   },
 ];
 
+const pageMeta: { match: (path: string) => boolean; title: string; eyebrow: string }[] = [
+  {
+    match: (p) => p === '/crm',
+    title: 'Bandeja de oportunidades',
+    eyebrow: 'Plataforma PULSO',
+  },
+  {
+    match: (p) => p.startsWith('/crm/clientes'),
+    title: 'Mis clientes',
+    eyebrow: 'Cartera asignada',
+  },
+  {
+    match: (p) => p.startsWith('/crm/conversaciones'),
+    title: 'Conversaciones WhatsApp',
+    eyebrow: 'Canal asesor',
+  },
+];
+
+function resolvePageMeta(pathname: string) {
+  return pageMeta.find((m) => m.match(pathname)) ?? pageMeta[0];
+}
+
 function isActive(pathname: string, href: string): boolean {
   if (href === '/crm') return pathname === '/crm';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function CrmShell({ children }: { children: ReactNode }) {
+function CrmShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const runId = useCrmMotionRun();
+  const meta = resolvePageMeta(pathname);
 
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+      <aside className={`${styles.sidebar} ${motion.shellSidebar}`}>
         <div className={styles.sidebarInner}>
-          <Link href="/crm" className={styles.brand}>
+          <Link href="/crm" className={`${styles.brand} ${motion.shellBrand}`}>
             <Image
               src="/brand/logocoopfuturo.jpg"
               alt="CoopFuturo"
@@ -78,9 +105,9 @@ export function CrmShell({ children }: { children: ReactNode }) {
               const active = isActive(pathname, item.href);
               return (
                 <Link
-                  key={item.href}
+                  key={active ? `${item.href}-${runId}` : item.href}
                   href={item.href}
-                  className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                  className={`${styles.navLink} ${active ? motion.navLinkReplay : motion.shellNavItem} ${active ? styles.navLinkActive : ''}`}
                 >
                   <span className={styles.navIcon}>{item.icon}</span>
                   <span className={styles.navLabel}>{item.label}</span>
@@ -90,7 +117,7 @@ export function CrmShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className={styles.sidebarFooter}>
+          <div className={`${styles.sidebarFooter} ${motion.shellFooter}`}>
             <div className={styles.userCard}>
               <div className={styles.userAvatar} aria-hidden>
                 CA
@@ -108,18 +135,31 @@ export function CrmShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={styles.main}>
-        <header className={styles.topbar}>
+        <header key={`topbar-${runId}`} className={`${styles.topbar} ${motion.topbarEnter}`}>
           <div>
-            <p className={styles.topbarEyebrow}>Plataforma PULSO</p>
-            <h1 className={styles.topbarTitle}>Gestión de leads calientes</h1>
+            <p className={styles.topbarEyebrow}>{meta.eyebrow}</p>
+            <h1 className={`${styles.topbarTitle} ${motion.topbarTitlePop}`}>{meta.title}</h1>
           </div>
           <div className={styles.topbarStatus}>
             <span className={styles.statusDot} aria-hidden />
             Canal WhatsApp · demo
           </div>
         </header>
-        <div className={styles.content}>{children}</div>
+        <div
+          key={`content-${runId}`}
+          className={`${styles.content} ${pathname.startsWith('/crm/conversaciones') ? styles.contentFullBleed : ''}`}
+        >
+          <CrmRouteEnter>{children}</CrmRouteEnter>
+        </div>
       </div>
     </div>
+  );
+}
+
+export function CrmShell({ children }: { children: ReactNode }) {
+  return (
+    <CrmMotionProvider>
+      <CrmShellInner>{children}</CrmShellInner>
+    </CrmMotionProvider>
   );
 }

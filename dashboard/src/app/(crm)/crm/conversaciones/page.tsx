@@ -1,12 +1,24 @@
-import styles from '@/components/crm/crm-shell.module.css';
+import { CrmWhatsAppChat } from '@/components/crm/CrmWhatsAppChat';
+import { fetchMisClientes } from '@/lib/crm/fetch-leads';
 
-export default function CrmConversationsPage() {
+export const dynamic = 'force-dynamic';
+
+type PageProps = {
+  searchParams: Promise<{ lead?: string }>;
+};
+
+export default async function CrmConversationsPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const leadParam = params.lead ? Number.parseInt(params.lead, 10) : null;
+  const initialLeadId = leadParam && !Number.isNaN(leadParam) ? leadParam : null;
+
+  const { leads, needsLogin } = await fetchMisClientes();
+
   return (
-    <section className={styles.placeholder}>
-      <h2 className={styles.placeholderTitle}>Conversaciones</h2>
-      <p className={styles.placeholderText}>
-        Vista unificada de chats WhatsApp por lead. Se integrará con el canal en tiempo real.
-      </p>
-    </section>
+    <CrmWhatsAppChat
+      leads={leads}
+      initialLeadId={initialLeadId}
+      needsLogin={needsLogin}
+    />
   );
 }

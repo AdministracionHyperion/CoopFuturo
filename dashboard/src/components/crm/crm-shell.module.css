@@ -1,6 +1,9 @@
 .shell {
   display: flex;
+  height: 100vh;
   min-height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
   background: var(--coop-bg-soft);
   color: var(--coop-title);
   font-family: var(--font-sans), system-ui, sans-serif;
@@ -9,6 +12,9 @@
 .sidebar {
   width: var(--coop-sidebar-width);
   flex-shrink: 0;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
   border-right: 1px solid var(--coop-border);
   background: var(--coop-white);
   box-shadow: 4px 0 24px rgba(39, 63, 43, 0.04);
@@ -17,7 +23,8 @@
 .sidebarInner {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
   padding: 1.25rem 1rem 1rem;
 }
 
@@ -70,6 +77,8 @@
   flex-direction: column;
   gap: 0.35rem;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .navLink {
@@ -129,6 +138,7 @@
 }
 
 .sidebarFooter {
+  flex-shrink: 0;
   margin-top: auto;
   padding-top: 1rem;
   border-top: 1px solid rgba(192, 216, 196, 0.45);
@@ -192,11 +202,14 @@
 .main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -250,8 +263,17 @@
 
 .content {
   flex: 1;
+  min-height: 0;
   padding: 1.5rem 2rem 2rem;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.contentFullBleed {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .placeholder {

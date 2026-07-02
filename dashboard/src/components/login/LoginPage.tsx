@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createClient } from '@/utils/supabase/client';
 import { LoginBackground } from './LoginBackground';
 import styles from './login.module.css';
 
@@ -11,14 +12,29 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setAuthError(null);
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      setIsSubmitting(false);
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+
       router.push('/crm');
-    }, 600);
+      router.refresh();
+    } catch {
+      setAuthError('No se pudo conectar con Supabase. Revisa .env.local');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -47,6 +63,11 @@ export function LoginPage() {
           </p>
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            {authError ? (
+              <p className={styles.authError} role="alert">
+                {authError}
+              </p>
+            ) : null}
             <div className={styles.field}>
               <label className={styles.label} htmlFor="email">
                 Correo electrónico

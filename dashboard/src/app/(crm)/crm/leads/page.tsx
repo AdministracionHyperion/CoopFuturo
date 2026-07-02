@@ -1,12 +1,5 @@
-import styles from '@/components/crm/crm-shell.module.css';
+import { redirect } from 'next/navigation';
 
-export default function CrmLeadsPage() {
-  return (
-    <section className={styles.placeholder}>
-      <h2 className={styles.placeholderTitle}>Mis leads</h2>
-      <p className={styles.placeholderText}>
-        Leads asignados a tu usuario: en gestión, respondidos y cerrados (ganado / perdido).
-      </p>
-    </section>
-  );
+export default function CrmLeadsLegacyRedirect() {
+  redirect('/crm/clientes');
 }

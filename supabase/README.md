@@ -4,19 +4,38 @@
 
 1. Crear proyecto en [Supabase](https://supabase.com).
 2. **Authentication → Providers → Email** activado.
-3. **SQL Editor** → pegar y ejecutar `schema.sql` completo.
-4. Crear usuarios de prueba (Auth → Users → Add user).
-5. (Opcional) `seed_demo.sql` con IDs reales.
-6. **Database → Replication** → activar `leads`, `messages`, `lead_events` para Realtime.
+3. **SQL Editor** → ejecutar `schema.sql` completo.
+4. **SQL Editor** → (opcional) `seed_bandeja.sql` para ver leads en la bandeja.
+5. **Database → Replication** → activar `leads`, `messages`, `lead_events` para Realtime.
 
-## Variables para el dashboard (`.env`)
+## Variables del dashboard (`.env.local`)
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...   # solo servidor, nunca en el cliente
-DATABASE_URL=postgresql://postgres.[ref]:[password]@aws-0-....pooler.supabase.com:6543/postgres
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SERVICE_ROLE_KEY=...   # solo servidor; opcional para script admin
 ```
+
+## Usuario demo (CRM)
+
+Desde `dashboard/`:
+
+```bash
+npm run supabase:create-dev-user
+```
+
+Credenciales por defecto:
+
+- **Email:** `asesor.demo@coopfuturo.co`
+- **Password:** `CoopFuturoDemo26!`
+
+Si al iniciar sesión dice **Email not confirmed**:
+
+1. Supabase → **Authentication → Users** → usuario → **Confirm user**,  
+   **o**
+2. **Authentication → Providers → Email** → desactivar **Confirm email** y volver a ejecutar el script.
+
+Con `SUPABASE_SERVICE_ROLE_KEY` en `.env.local`, el script crea el usuario ya confirmado vía Admin API.
 
 ## Tablas principales
 

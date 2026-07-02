@@ -301,6 +301,17 @@
   gap: 1.25rem;
 }
 
+.authError {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #9a3412;
+  background: rgba(194, 65, 12, 0.08);
+  border: 1px solid rgba(194, 65, 12, 0.2);
+}
+
 .field {
   display: flex;
   flex-direction: column;
